@@ -28,47 +28,47 @@ public sealed partial class SettingsService : ObservableObject
     // --- Look & Feel (MainActivity keys) ---
     [ObservableProperty] private string _theme = "system";            // theme: light|dark|system
     [ObservableProperty] private bool _amoled;
-    [ObservableProperty] private bool _big_cover;
-    [ObservableProperty] private bool _custom_theme;
+    [ObservableProperty] private bool _bigCover;
+    [ObservableProperty] private bool _customTheme;
     [ObservableProperty] private string _color = "";                   // custom accent hex
-    [ObservableProperty] private bool _back_anim = true;
-    [ObservableProperty] private bool _bg_gradient = true;
-    [ObservableProperty] private bool _navbar_gradient = true;
-    [ObservableProperty] private bool _dynamic_player = true;
-    [ObservableProperty] private string _player_app_color = "";
-    [ObservableProperty] private bool _scroll_bar = true;
+    [ObservableProperty] private bool _backAnim = true;
+    [ObservableProperty] private bool _bgGradient = true;
+    [ObservableProperty] private bool _navbarGradient = true;
+    [ObservableProperty] private bool _dynamicPlayer = true;
+    [ObservableProperty] private string _playerAppColor = "";
+    [ObservableProperty] private bool _scrollBar = true;
     [ObservableProperty] private bool _animations = true;
-    [ObservableProperty] private bool _shared_element = true;          // SCROLL_ANIMATIONS_KEY
-    [ObservableProperty] private bool _show_background = true;
+    [ObservableProperty] private bool _sharedElement = true;          // SCROLL_ANIMATIONS_KEY
+    [ObservableProperty] private bool _showBackground = true;
 
     // --- Player (PlayerService keys) ---
-    [ObservableProperty] private string _stream_quality = "auto";
-    [ObservableProperty] private string _unmetered_stream_quality = "auto";
-    [ObservableProperty] private int _cache_size = 512;                // MB
-    [ObservableProperty] private bool _skip_silence;
-    [ObservableProperty] private bool _close_player;
+    [ObservableProperty] private string _streamQuality = "auto";
+    [ObservableProperty] private string _unmeteredStreamQuality = "auto";
+    [ObservableProperty] private int _cacheSize = 512;                // MB
+    [ObservableProperty] private bool _skipSilence;
+    [ObservableProperty] private bool _closePlayer;
     [ObservableProperty] private bool _offload;                        // MORE_BRAIN_CAPACITY
-    [ObservableProperty] private bool _keep_queue = true;
-    [ObservableProperty] private bool _auto_start_radio;
+    [ObservableProperty] private bool _keepQueue = true;
+    [ObservableProperty] private bool _autoStartRadio;
 
     // --- Audio FX (EffectsListener keys) ---
-    [ObservableProperty] private double _playback_speed = 1.0;
-    [ObservableProperty] private bool _change_pitch = true;
-    [ObservableProperty] private int _bass_boost;
-    [ObservableProperty] private bool _global_fx;
-    [ObservableProperty] private bool _custom_effects;
+    [ObservableProperty] private double _playbackSpeed = 1.0;
+    [ObservableProperty] private bool _changePitch = true;
+    [ObservableProperty] private int _bassBoost;
+    [ObservableProperty] private bool _globalFx;
+    [ObservableProperty] private bool _customEffects;
 
     // --- Other / state ---
-    [ObservableProperty] private bool _check_for_updates = true;
+    [ObservableProperty] private bool _checkForUpdates = true;
     [ObservableProperty] private string _language = "system";
-    [ObservableProperty] private string _last_extension = "unified";
-    [ObservableProperty] private string _last_lyrics_client = "";
-    [ObservableProperty] private bool _refresh_library_on_reload = true;
-    [ObservableProperty] private int _duration_filter;                 // seconds, 0 = off (Offline)
-    [ObservableProperty] private string _blacklist_folders = "";
-    [ObservableProperty] private string _blacklist_folder_keywords = "";
-    [ObservableProperty] private string _artist_exclusions = "";
-    [ObservableProperty] private bool _show_tabs = true;               // Unified tabs
+    [ObservableProperty] private string _lastExtension = "unified";
+    [ObservableProperty] private string _lastLyricsClient = "";
+    [ObservableProperty] private bool _refreshLibraryOnReload = true;
+    [ObservableProperty] private int _durationFilter;                 // seconds, 0 = off (Offline)
+    [ObservableProperty] private string _blacklistFolders = "";
+    [ObservableProperty] private string _blacklistFolderKeywords = "";
+    [ObservableProperty] private string _artistExclusions = "";
+    [ObservableProperty] private bool _showTabs = true;               // Unified tabs
 
     public string FilePath => _filePath;
     public IReadOnlyDictionary<string, JsonElement> Raw => _raw;
