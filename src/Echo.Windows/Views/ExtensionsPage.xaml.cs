@@ -21,7 +21,29 @@ public sealed partial class ExtensionsPage : Page
     protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        ViewModel.RefreshSpotifyStatus();
         FoldersBox.Text = string.Join("\n", ViewModel.Offline.AudioFolders);
+    }
+
+    private void SpotifyLogin_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.MainWindowInstance is { } w)
+            w.ContentFrameNavigate(typeof(SpotifyLoginPage));
+    }
+
+    private void SaveSpDc_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            App.Get<Echo.Windows.Services.SpotifyAuthService>().SaveSpDcCookie(SpDcBox.Password);
+            SpDcBox.Password = "";
+            ViewModel.RefreshSpotifyStatus();
+            ViewModel.StatusText = "Spotify session cookie saved";
+        }
+        catch (Exception ex)
+        {
+            ViewModel.SpotifyStatusText = $"Spotify: {ex.Message}";
+        }
     }
 
     private static ExtensionMetadata? MetaOf(object? sender) =>

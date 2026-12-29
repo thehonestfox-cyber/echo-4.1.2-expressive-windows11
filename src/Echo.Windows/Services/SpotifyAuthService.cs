@@ -29,6 +29,9 @@ public sealed class SpotifyAuthService
         "playlist-read-private playlist-read-collaborative user-library-read user-read-private user-read-email";
 
     private static readonly byte[] DpapiEntropy = Encoding.UTF8.GetBytes("EchoSpotifyRefreshToken");
+    private static readonly byte[] CookieEntropy = Encoding.UTF8.GetBytes("EchoSpotifySpDcCookie");
+    private const string WebTokenEndpoint =
+        "https://open.spotify.com/get_access_token?reason=transport&productType=web-player";
 
     private readonly Func<string> _clientIdProvider;
     private readonly HttpClient _http = new();
@@ -42,7 +45,74 @@ public sealed class SpotifyAuthService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Echo", "spotify-refresh.dpapi");
 
-    public bool IsConnected => File.Exists(RefreshTokenPath);
+    public static string SpotifyCookiePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Echo", "spotify-cookie.dpapi");
+
+    /// <summary>True when the official OAuth (PKCE) refresh token exists.</summary>
+    public bool HasOAuthSession => File.Exists(RefreshTokenPath);
+
+    /// <summary>True when an sp_dc session cookie exists (in-app login path).</summary>
+    public bool HasCookieSession => File.Exists(SpotifyCookiePath);
+
+    public bool IsConnected => HasOAuthSession || HasCookieSession;
+
+    /// <summary>
+    /// Stores the sp_dc session cookie (DPAPI-encrypted, this user only).
+    /// Accepts a raw value, a "sp_dc=..." pair, or a full Cookie header.
+    /// The user's password is NEVER handled by Echo: login happens on
+    /// accounts.spotify.com (system browser or the in-app WebView2 page,
+    /// SpotifyLoginPage) and only the resulting session cookie is kept —
+    /// same model as the Android Echo Spotify extension's WebView login.
+    /// </summary>
+    public void SaveSpDcCookie(string input)
+    {
+        var spDc = SpotifyMetadataExtension.ExtractSpDcCookie(input)
+            ?? throw new ArgumentException(
+                "No sp_dc cookie found. Paste the sp_dc value (or a Cookie header containing sp_dc=...).");
+        Directory.CreateDirectory(Path.GetDirectoryName(SpotifyCookiePath)!);
+        var encrypted = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(spDc), CookieEntropy, DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(SpotifyCookiePath, encrypted);
+        _accessToken = null;
+        _accessTokenExpiresAt = DateTimeOffset.MinValue;
+    }
+
+    private string? LoadSpDcCookie()
+    {
+        try
+        {
+            if (!File.Exists(SpotifyCookiePath)) return null;
+            var plain = ProtectedData.Unprotect(
+                File.ReadAllBytes(SpotifyCookiePath), CookieEntropy, DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Exchanges the stored sp_dc cookie for a web-player access
+    /// token; null when there is no cookie session or Spotify rejects it.</summary>
+    public async Task<string?> GetCookieAccessTokenAsync()
+    {
+        var spDc = LoadSpDcCookie();
+        if (spDc is null) return null;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, WebTokenEndpoint);
+            req.Headers.TryAddWithoutValidation("Cookie", "sp_dc=" + spDc);
+            req.Headers.TryAddWithoutValidation("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            using var resp = await _http.SendAsync(req);
+            if (!resp.IsSuccessStatusCode) return null;
+            var body = await resp.Content.ReadAsStringAsync();
+            var token = SpotifyMetadataExtension.ParseWebPlayerTokenResponse(body);
+            _accessToken = token.AccessToken;
+            _accessTokenExpiresAt = DateTimeOffset.FromUnixTimeMilliseconds(token.ExpiresAtMs).AddSeconds(-30);
+            if (_accessTokenExpiresAt <= DateTimeOffset.UtcNow) _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
+            return _accessToken;
+        }
+        catch { return null; }
+    }
 
     /// <summary>Full login: browser → loopback code → token exchange → DPAPI store.</summary>
     public async Task LoginAsync(CancellationToken cancellationToken = default)
@@ -94,7 +164,7 @@ public sealed class SpotifyAuthService
             return _accessToken;
 
         var refresh = LoadRefreshToken();
-        if (refresh is null) return null;
+        if (refresh is null) return await GetCookieAccessTokenAsync();
 
         var form = new Dictionary<string, string>
         {
@@ -115,6 +185,7 @@ public sealed class SpotifyAuthService
         _accessToken = null;
         _accessTokenExpiresAt = DateTimeOffset.MinValue;
         try { if (File.Exists(RefreshTokenPath)) File.Delete(RefreshTokenPath); } catch { }
+        try { if (File.Exists(SpotifyCookiePath)) File.Delete(SpotifyCookiePath); } catch { }
     }
 
     // ---------- loopback callback listener ----------

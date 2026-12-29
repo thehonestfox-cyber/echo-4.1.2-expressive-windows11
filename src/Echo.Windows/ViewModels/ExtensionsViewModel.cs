@@ -118,8 +118,10 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         SpotifyStatusText = _spotifyAuth is null
             ? "Spotify unavailable in this build."
             : IsSpotifyConnected
-                ? "Connected. Your Spotify playlists/liked songs are available as metadata; play them via Combine (Spotify + YouTube Music)."
-                : "Not connected.";
+                ? _spotifyAuth.HasCookieSession && !_spotifyAuth.HasOAuthSession
+                    ? "Connected via in-app Spotify login. Your playlists/liked songs are available as metadata; play them via Combine (Spotify + YouTube Music)."
+                    : "Connected. Your Spotify playlists/liked songs are available as metadata; play them via Combine (Spotify + YouTube Music)."
+                : "Not connected. Use 'Log in to Spotify (in-app browser)' below, or the Client ID + Connect method.";
     }
 
     [RelayCommand]

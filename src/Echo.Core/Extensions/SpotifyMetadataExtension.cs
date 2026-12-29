@@ -36,6 +36,10 @@ public static class SpotifyPkce
 /// <summary>Parsed Spotify OAuth token endpoint response.</summary>
 public sealed record SpotifyTokenResponse(string AccessToken, string? RefreshToken, int ExpiresInSeconds);
 
+/// <summary>Parsed open.spotify.com web-player token response
+/// (accessToken + absolute expiry in unix ms).</summary>
+public sealed record SpotifyWebTokenResponse(string AccessToken, long ExpiresAtMs);
+
 /// <summary>
 /// Windows-native Spotify METADATA extension (F03/F04/F14/F31): the user's
 /// own playlists, liked songs, search, albums and artists via the Spotify
@@ -91,6 +95,57 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
     public bool SupportsRadio => true;
 
     // ---------- OAuth token response parsing (shared with the Windows auth service) ----------
+
+    /// <summary>
+    /// Parses the open.spotify.com token payload
+    /// {"accessToken":"...","accessTokenExpirationTimestampMs":169...}
+    /// returned when exchanging the sp_dc session cookie.
+    /// </summary>
+    public static SpotifyWebTokenResponse ParseWebPlayerTokenResponse(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("accessToken", out var at)
+            || at.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(at.GetString()))
+            throw new EchoException("Spotify web token response missing accessToken");
+        long expiresAtMs;
+        if (root.TryGetProperty("accessTokenExpirationTimestampMs", out var ex)
+            && ex.TryGetInt64(out var ms) && ms > 0)
+            expiresAtMs = ms;
+        else if (root.TryGetProperty("expires_in", out var ei) && ei.TryGetInt32(out var secs) && secs > 0)
+            expiresAtMs = DateTimeOffset.UtcNow.AddSeconds(secs).ToUnixTimeMilliseconds();
+        else
+            expiresAtMs = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+        return new SpotifyWebTokenResponse(at.GetString()!, expiresAtMs);
+    }
+
+    /// <summary>
+    /// Extracts the sp_dc session-cookie VALUE from user input: accepts a
+    /// full Cookie header ("sp_dc=...; other=..."), a lone "sp_dc=..."
+    /// pair, or the raw cookie value. Returns null when no sp_dc present.
+    /// The password is never involved — sp_dc is the session token Spotify
+    /// sets after the user logs in on accounts.spotify.com itself.
+    /// </summary>
+    public static string? ExtractSpDcCookie(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        var s = input.Trim();
+        foreach (var part in s.Split(';'))
+        {
+            var kv = part.Split('=', 2);
+            if (kv.Length == 2 && kv[0].Trim() == "sp_dc")
+            {
+                var v = Uri.UnescapeDataString(kv[1].Trim());
+                return v.Length > 0 ? v : null;
+            }
+        }
+        // No pair matched: a lone raw value (no separators) is accepted,
+        // anything else (a header without sp_dc) is not.
+        if (!s.Contains('=') && !s.Contains(';') && !s.Contains(' ') && !s.Contains('\n'))
+            return Uri.UnescapeDataString(s);
+        return null;
+    }
 
     public static SpotifyTokenResponse ParseTokenResponse(string json)
     {

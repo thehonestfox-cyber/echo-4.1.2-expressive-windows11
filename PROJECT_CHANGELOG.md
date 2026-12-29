@@ -92,3 +92,9 @@
 - Nuova istanza `Combine (Spotify + YouTube Music)`: playlist/libreria Spotify, audio completo da YouTube Music (fallback anteprime Deezer 30s).
 - Pulsanti transport: glifi FontIcon E892/E893 al posto delle emoji (renderizzate come quadratini).
 - CI verde run `52599654336` (xUnit 29/29): `Echo-Windows-x64` 81.714.523 B, `Echo-Setup-x64` 53.983.373 B.
+
+## 2026-12-29 — Spotify: login normale in-app (WebView2 + cookie sessione)
+
+- Valutata e NON portata `TheWinner02/echo-spotify-extension` (Android, senza licenza, API interne + audio decriptato): vedi K14.
+- Nuova pagina `SpotifyLoginPage`: login vero su accounts.spotify.com dentro Echo (email/password solo su Spotify; Echo conserva solo il cookie `sp_dc`, DPAPI). Nessun Client ID necessario con questo metodo; fallback "incolla sp_dc"; resta anche il metodo ufficiale OAuth PKCE.
+- Parser token web-player + estrattore `sp_dc` in Echo.Core (testati).

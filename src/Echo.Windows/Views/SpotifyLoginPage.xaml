@@ -1,0 +1,20 @@
+<Page
+    x:Class="Echo.Windows.Views.SpotifyLoginPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Spacing="8">
+            <TextBlock Text="Spotify login" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Log in with your email and password directly on Spotify's real login page below (accounts.spotify.com). Echo never sees or stores your password: after Spotify signs you in, this page only keeps the resulting session cookie (sp_dc), stored encrypted with Windows DPAPI on this PC. It is the same WebView login model used by the Android Echo Spotify extension."
+                       Opacity="0.7" TextWrapping="Wrap" />
+            <TextBlock x:Name="StatusLabel" TextWrapping="Wrap" />
+            <Button Content="I have logged in — continue" Click="Continue_Click" HorizontalAlignment="Left" />
+        </StackPanel>
+        <WebView2 Grid.Row="2" x:Name="Browser" Margin="0,12,0,0" />
+    </Grid>
+</Page>

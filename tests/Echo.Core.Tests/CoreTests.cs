@@ -462,3 +462,42 @@ public class SpotifyExtensionTests
         Assert.Equal("spotify", t.ExtensionId);
     }
 }
+
+public class SpotifyCookieTokenTests
+{
+    [Fact]
+    public void ParseWebPlayerToken_Ok()
+    {
+        var t = SpotifyMetadataExtension.ParseWebPlayerTokenResponse(
+            """{"accessToken":"EQC123","accessTokenExpirationTimestampMs":1893456000000,"isAnonymous":false,"clientId":"webplayer"}""");
+        Assert.Equal("EQC123", t.AccessToken);
+        Assert.Equal(1893456000000L, t.ExpiresAtMs);
+    }
+
+    [Fact]
+    public void ParseWebPlayerToken_MissingAccessToken_Throws()
+    {
+        Assert.Throws<Echo.Core.Clients.EchoException>(() =>
+            SpotifyMetadataExtension.ParseWebPlayerTokenResponse(
+                """{"error":{"message":"no session"}}"""));
+    }
+
+    [Fact]
+    public void ExtractSpDc_FromCookieHeader()
+    {
+        Assert.Equal("AQAB123xyz", SpotifyMetadataExtension.ExtractSpDcCookie(
+            "sp_dc=AQAB123xyz; sp_key=abc; __Secure-TP=1"));
+        Assert.Equal("AQAB123xyz", SpotifyMetadataExtension.ExtractSpDcCookie(
+            "other=1; sp_dc=AQAB123xyz"));
+    }
+
+    [Fact]
+    public void ExtractSpDc_RawValuePairAndMissing()
+    {
+        Assert.Equal("AQABraw", SpotifyMetadataExtension.ExtractSpDcCookie("AQABraw"));
+        Assert.Equal("AQABpair", SpotifyMetadataExtension.ExtractSpDcCookie("sp_dc=AQABpair"));
+        Assert.Null(SpotifyMetadataExtension.ExtractSpDcCookie("sp_key=only-other-cookie; x=1"));
+        Assert.Null(SpotifyMetadataExtension.ExtractSpDcCookie("   "));
+        Assert.Null(SpotifyMetadataExtension.ExtractSpDcCookie(null));
+    }
+}
