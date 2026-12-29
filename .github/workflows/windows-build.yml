@@ -73,8 +73,40 @@ jobs:
         run: |
           dotnet test tests\Echo.Core.Tests\Echo.Core.Tests.csproj -c Release --no-restore `
             --logger "trx;LogFileName=test-results.trx" `
+            --logger "console;verbosity=normal" `
             --results-directory test-results | Tee-Object -FilePath logs\test.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Report test results (annotations + summary)
+        if: always()
+        shell: pwsh
+        run: |
+          $trx = "test-results\test-results.trx"
+          $summary = @("## Test results", "")
+          if (Test-Path $trx) {
+            [xml]$xml = Get-Content $trx
+            $ns = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
+            $ns.AddNamespace("t", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
+            $results = $xml.SelectNodes("//t:UnitTestResult", $ns)
+            $passed = @($results | Where-Object outcome -eq "Passed").Count
+            $failed = @($results | Where-Object outcome -eq "Failed")
+            $summary += "- Passed: $passed"
+            $summary += "- Failed: $($failed.Count)"
+            $summary += ""
+            foreach ($r in $failed) {
+              $msg = $r.Output.ErrorInfo.Message -replace "[\r\n]+", " "
+              if ($msg.Length -gt 400) { $msg = $msg.Substring(0, 400) }
+              Write-Host "::error file=tests/Echo.Core.Tests/CoreTests.cs,title=$($r.testName)::$msg"
+              $summary += "- ❌ ``$($r.testName)`` — $msg"
+            }
+            foreach ($r in $results | Where-Object outcome -eq "Passed") {
+              $summary += "- ✅ ``$($r.testName)``"
+            }
+          } else {
+            $summary += "- ⚠️ No TRX results (build failed before tests?)"
+          }
+          $summary | Tee-Object -FilePath logs\test-summary.md | Out-String | Write-Host
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       # ---- Echo.Windows (WinUI 3, x64) ----
       - name: Restore Echo.Windows (win-x64)
