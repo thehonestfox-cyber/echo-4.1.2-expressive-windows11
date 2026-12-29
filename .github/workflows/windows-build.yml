@@ -131,6 +131,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path publish\Echo.Windows.exe)) { Write-Error "publish\Echo.Windows.exe missing"; exit 1 }
 
+      - name: Report build errors (annotations from logs)
+        if: always()
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $logsToParse = @("logs\build-windows.log", "logs\publish.log", "logs\installer-build.log", "logs\build-core.log") |
+            Where-Object { Test-Path $_ }
+          $count = 0
+          foreach ($log in $logsToParse) {
+            foreach ($line in Get-Content $log) {
+              if ($line -match '^(.+?)\((\d+)(?:,\d+)?\): error ([A-Z]+[0-9]+): (.+?) \[[^\]]+\]\s*$') {
+                $file = $Matches[1] -replace [regex]::Escape($root + '\'), '' -replace '\\', '/'
+                $msg = "$($Matches[3]): $($Matches[4])"
+                if ($msg.Length -gt 500) { $msg = $msg.Substring(0, 500) }
+                Write-Host "::error file=$file,line=$($Matches[2])::$msg"
+                $count++
+              } elseif ($line -match ': error ([A-Z]+[0-9]+): (.+)$') {
+                Write-Host "::error title=$($Matches[1])::$($Matches[2].Substring(0, [Math]::Min(500, $Matches[2].Length)))"
+                $count++
+              }
+              if ($count -ge 40) { break }
+            }
+            if ($count -ge 40) { break }
+          }
+          Write-Host "Parsed $count build error annotations from: $($logsToParse -join ', ')"
+
       - name: Stage Echo-Windows-Release folder
         shell: pwsh
         run: |

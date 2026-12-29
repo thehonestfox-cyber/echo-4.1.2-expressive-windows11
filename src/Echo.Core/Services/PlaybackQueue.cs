@@ -142,9 +142,9 @@ public sealed partial class PlaybackQueue : ObservableObject
 
     // --- Sleep timer (F10): 15/30/45/60 min or end-of-track, like SleepTimerBottomSheet ---
     public void StartSleepTimer(TimeSpan duration) => SleepTimerEndMs = Environment.TickCount64 + (long)duration.TotalMilliseconds;
-    public void StartSleepAtTrackEnd() => _sleepAtTrackEnd = true;
-    public bool SleepTimerActive => SleepTimerEndMs is not null || _sleepAtTrackEnd;
+    public void StartSleepAtTrackEnd() => SleepAtTrackEnd = true;
+    public bool SleepTimerActive => SleepTimerEndMs is not null || SleepAtTrackEnd;
     public bool IsSleepTimerElapsed() => SleepTimerEndMs is { } end && Environment.TickCount64 >= end;
-    public bool ShouldStopAtTrackEnd() => _sleepAtTrackEnd;
-    public void CancelSleepTimer() { SleepTimerEndMs = null; _sleepAtTrackEnd = false; }
+    public bool ShouldStopAtTrackEnd() => SleepAtTrackEnd;
+    public void CancelSleepTimer() { SleepTimerEndMs = null; SleepAtTrackEnd = false; }
 }
