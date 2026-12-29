@@ -13,6 +13,10 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Subtitle}" Opacity="0.75" TextWrapping="Wrap" />
+                <Border Width="180" Height="180" CornerRadius="12" HorizontalAlignment="Left"
+                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                    <Image Source="{Binding Item.Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                </Border>
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -27,19 +31,27 @@
                 <ListView ItemsSource="{Binding Tracks}" SelectionMode="None" ItemClick="Track_ItemClick" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <Grid>
+                            <Grid Padding="8,6" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="44" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
+                                <Border Grid.Column="0" Width="44" Height="44" CornerRadius="6"
+                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="+ Playlist" Tag="{Binding}"
+                                <TextBlock Grid.Column="2" Text="{Binding DurationMs, Converter={StaticResource MillisDurationConv}}"
+                                           Opacity="0.7" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Content="+ Playlist" Tag="{Binding}"
                                         Click="SaveToPlaylist_Click" Margin="4,0" />
-                                <Button Grid.Column="2" Content="Download" Tag="{Binding}"
+                                <Button Grid.Column="4" Content="Download" Tag="{Binding}"
                                         Click="DownloadTrack_Click" />
                             </Grid>
                         </DataTemplate>

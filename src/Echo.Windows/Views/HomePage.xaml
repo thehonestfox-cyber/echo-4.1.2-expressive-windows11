@@ -9,37 +9,55 @@
     <Grid Padding="24">
         <ScrollViewer>
             <StackPanel Spacing="12">
-                <TextBlock Text="Home" Style="{ThemeResource TitleTextBlockStyle}" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" />
+                <TextBlock Text="{Binding Greeting}" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <ListView x:Name="ShelvesList" ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Margin="0,0,0,16" Spacing="8">
+                            <StackPanel Margin="0,0,0,20" Spacing="8">
                                 <TextBlock Text="{Binding Title}" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock Text="{Binding Message}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                                 <ListView ItemsSource="{Binding Tracks}" SelectionMode="None"
                                           ItemClick="TrackList_ItemClick" Background="Transparent">
                                     <ListView.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid>
+                                            <Grid Padding="8,6" ColumnSpacing="12">
                                                 <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="48" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0">
+                                                <Border Grid.Column="0" Width="48" Height="48" CornerRadius="6"
+                                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
-                                                <Button Grid.Column="1" ToolTipService.ToolTip="Play" Click="PlayButton_Click"><FontIcon Glyph="&#xE768;" FontSize="12" /></Button>
+                                                <TextBlock Grid.Column="2" Text="{Binding DurationMs, Converter={StaticResource MillisDurationConv}}"
+                                                           Opacity="0.7" VerticalAlignment="Center" />
                                             </Grid>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
                                 </ListView>
                                 <ListView ItemsSource="{Binding Items}" SelectionMode="None"
-                                          ItemClick="MediaList_ItemClick" Background="Transparent">
+                                          ItemClick="MediaList_ItemClick" Background="Transparent"
+                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.VerticalScrollMode="Disabled">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
                                     <ListView.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Width="160" Margin="0,0,14,0" Spacing="6">
+                                                <Border Width="160" Height="160" CornerRadius="12"
+                                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
                                 </ListView>
@@ -47,8 +65,6 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
-                <TextBlock Text="Install an extension or add music files to your Music folder to see content here."
-                           Opacity="0.6" TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

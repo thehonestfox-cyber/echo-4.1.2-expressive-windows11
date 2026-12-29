@@ -20,6 +20,8 @@
             </ResourceDictionary.ThemeDictionaries>
             <conv:BoolToPlayPauseConverter x:Key="PlayPauseConv" />
             <conv:HasValueVisibilityConverter x:Key="HasValueConv" />
+            <conv:UrlToImageSourceConverter x:Key="UrlImageConv" />
+            <conv:MillisToDurationConverter x:Key="MillisDurationConv" />
             <!-- F41: BigCover size is switched in code (96 <-> 128) via SettingsService.BigCover -->
             <Style x:Key="CoverItemStyle" TargetType="GridViewItem">
                 <Setter Property="Margin" Value="4" />

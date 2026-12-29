@@ -48,4 +48,10 @@ public sealed partial class SearchPage : Page
         if (e.ClickedItem is Track track)
             ViewModel.PlayTrackCommand.Execute(track);
     }
+
+    private void Media_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is EchoMediaItem item && item is not Track)
+            App.MainWindowInstance?.NavigateToMediaDetails(item);
+    }
 }

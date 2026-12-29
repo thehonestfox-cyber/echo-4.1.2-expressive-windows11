@@ -29,10 +29,20 @@
                 <ListView ItemsSource="{Binding QuickResults}" SelectionMode="None" ItemClick="Quick_ItemClick" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Title}" />
-                                <TextBlock Text="{Binding Subtitle}" Opacity="0.7" />
-                            </StackPanel>
+                            <Grid Padding="8,6" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="48" Height="48" CornerRadius="6"
+                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
@@ -40,14 +50,46 @@
                 <ListView x:Name="ResultsList" ItemsSource="{Binding Results}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Margin="0,0,0,12" Spacing="6">
+                            <StackPanel Margin="0,0,0,20" Spacing="8">
                                 <TextBlock Text="{Binding Title}" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock Text="{Binding Message}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                                 <ListView ItemsSource="{Binding Tracks}" SelectionMode="None" ItemClick="Track_ItemClick" Background="Transparent">
                                     <ListView.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Title}" />
-                                                <TextBlock Text="{Binding Subtitle}" Opacity="0.7" />
+                                            <Grid Padding="8,6" ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="48" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="48" Height="48" CornerRadius="6"
+                                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding DurationMs, Converter={StaticResource MillisDurationConv}}"
+                                                           Opacity="0.7" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <ListView ItemsSource="{Binding Items}" SelectionMode="None" ItemClick="Media_ItemClick" Background="Transparent"
+                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.VerticalScrollMode="Disabled">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Width="160" Margin="0,0,14,0" Spacing="6">
+                                                <Border Width="160" Height="160" CornerRadius="12"
+                                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>

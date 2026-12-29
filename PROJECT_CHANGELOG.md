@@ -107,3 +107,7 @@
 - Playback: eccezioni non-Echo dei provider non bloccano più la risoluzione (fall-through con ultimo errore riportato); errore visibile nel mini-player.
 - Libreria: tab dei provider incluse (Spotify: playlist/libreria) accanto a quelle locali; il cambio tab ricarica davvero il contenuto.
 - Nav: rimossi Downloads e Now Playing; Extensions spostata in basso (footer) al posto del doppione Impostazioni.
+## 2026-12-29 — Restyling Home/Ricerca/Libreria stile Android (K17)
+
+- Copertine visualizzate ovunque (righe traccia 48px, card playlist/album 160px orizzontali), durate nelle righe, saluto orario in Home, cover grande nei dettagli media.
+- Ricerca: anche album/playlist/artisti (shelf Items) ora visibili a card e cliccabili.

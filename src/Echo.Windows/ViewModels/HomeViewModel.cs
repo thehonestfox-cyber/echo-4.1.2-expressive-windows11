@@ -37,6 +37,14 @@ public sealed partial class HomeViewModel : ObservableObject
     public ObservableCollection<Shelf> Shelves { get; } = new();
     public ObservableCollection<Tab> Tabs { get; } = new();
     public ObservableCollection<string> SortOptions { get; } = new() { "Default", "Title A-Z", "Title Z-A" };
+
+    /// <summary>Time-of-day greeting (Android home header parity).</summary>
+    public string Greeting { get; } = DateTime.Now.Hour switch
+    {
+        < 12 => "Good morning",
+        < 18 => "Good afternoon",
+        _ => "Good evening",
+    };
     [ObservableProperty] private string _selectedSort = "Default";
 
     [RelayCommand]

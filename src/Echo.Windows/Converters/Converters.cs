@@ -1,5 +1,7 @@
+using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Echo.Windows.Converters;
 
@@ -36,6 +38,44 @@ public sealed class HasValueVisibilityConverter : IValueConverter
     }
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         DependencyProperty.UnsetValue; // one-way converter
+}
+
+/// <summary>Cover URL / local file path → BitmapImage (null when absent/invalid).</summary>
+public sealed class UrlToImageSourceConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, string language)
+    {
+        try
+        {
+            if (value is Uri uri) return new BitmapImage(uri);
+            if (value is not string s || string.IsNullOrWhiteSpace(s)) return null;
+            if (File.Exists(s)) return new BitmapImage(new Uri(Path.GetFullPath(s)));
+            return new BitmapImage(new Uri(s, UriKind.Absolute));
+        }
+        catch { return null; }
+    }
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        DependencyProperty.UnsetValue;
+}
+
+/// <summary>DurationMs (long?) → "m:ss" text (empty when unknown/zero).</summary>
+public sealed class MillisToDurationConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        long? ms = value switch
+        {
+            long l => l,
+            int i => i,
+            double d => (long)d,
+            _ => null,
+        };
+        if (ms is null or <= 0) return "";
+        var ts = TimeSpan.FromMilliseconds(ms.Value);
+        return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
+    }
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        DependencyProperty.UnsetValue;
 }
 
 public sealed class BoolToPlayPauseConverter : IValueConverter
