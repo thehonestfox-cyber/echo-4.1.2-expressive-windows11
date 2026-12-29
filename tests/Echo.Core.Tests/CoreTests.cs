@@ -219,7 +219,13 @@ public class SettingsAutoSaveTests
 public class DeezerExtensionTests
 {
     private const string SearchJson = """
-        {"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"items":[{"musicResponsiveListItemRenderer":{"thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://x/s.jpg","width":60,"height":60},{"url":"https://x/l.jpg","width":544,"height":544}]}}},"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Never Gonna Give You Up"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song"},{"text":" \u2022 "},{"text":"Rick Astley","navigationEndpoint":{"browseEndpoint":{"browseId":"UCuAXrfaB0YJ59O8_lTgYlA"}}}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Whenever You Need Somebody","navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb123"}}}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3:33"}]}}}],"navigationEndpoint":{"watchEndpoint":{"videoId":"dQw4w9WgXcQ"}}}}]}}]}}}}]}}}
+        {"data":[
+          {"id":3135556,"title":"Harder Better Faster Stronger","duration":224,
+           "preview":"https://cdns-preview-1.dzcdn.net/stream/c1.mp3",
+           "artist":{"id":27,"name":"Daft Punk"},
+           "album":{"id":302127,"title":"Discovery","cover_medium":"https://x/cover.jpg","cover_big":"https://x/cover-big.jpg"},
+           "type":"track"}
+        ],"total":1}
         """;
 
     [Fact]
@@ -274,20 +280,7 @@ public class RadioBrowserExtensionTests
 public class YoutubeMusicExtensionTests
 {
     private const string SearchJson = """
-        {"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
-          {"musicShelfRenderer":{"items":[
-            {"musicResponsiveListItemRenderer":{
-              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://x/s.jpg","width":60,"height":60},{"url":"https://x/l.jpg","width":544,"height":544}]}}},
-              "flexColumns":[
-                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Never Gonna Give You Up"}]}}},
-                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song"},{"text":" • "},{"text":"Rick Astley","navigationEndpoint":{"browseEndpoint":{"browseId":"UCuAXrfaB0YJ59O8_lTgYlA"}}}]}}},
-                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Whenever You Need Somebody","navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb123"}}}]}}},
-                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3:33"}]}}}
-              ],
-              "navigationEndpoint":{"watchEndpoint":{"videoId":"dQw4w9WgXcQ"}}
-            }}
-          ]}}
-        ]}}}]}}}
+        {"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"items":[{"musicResponsiveListItemRenderer":{"thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://x/s.jpg","width":60,"height":60},{"url":"https://x/l.jpg","width":544,"height":544}]}}},"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Never Gonna Give You Up"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song"},{"text":" \u2022 "},{"text":"Rick Astley","navigationEndpoint":{"browseEndpoint":{"browseId":"UCuAXrfaB0YJ59O8_lTgYlA"}}}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Whenever You Need Somebody","navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb123"}}}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3:33"}]}}}],"navigationEndpoint":{"watchEndpoint":{"videoId":"dQw4w9WgXcQ"}}}}]}}]}}}}]}}}
         """;
 
     [Fact]
