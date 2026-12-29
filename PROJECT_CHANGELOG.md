@@ -124,3 +124,8 @@
 
 - Mini-player in stile barra reference: riga seek in alto (slider + tempi ai lati, seek al rilascio), copertina+titolo/artista a sinistra, trasporti centrati (shuffle attiva/disattiva sincronizzato, precedente, play/pausa, successivo, ripeti), volume funzionante + fullscreen + apri-player a destra.
 - Pulsante centrale play/pausa: sfondo = logo celeste dell'app fornito dall'utente (`Assets/app-logo.jpg`, caricato da code-behind; gradiente azzurro come fallback), simbolo play/pausa centrato come prima. Niente più cerchio arancione.
+## 2026-12-29 — Barra musicale: allineamento al reference (tempi sopra, centratura vera, ghost buttons, logo caricato)
+
+- Tempi trascorso/totale sopra gli angoli del seek (formato `hh:mm:ss`), slider a filo bordo; reset della posizione a inizio traccia.
+- Trasporti centrati davvero (colonne simmetriche), bottoni ghost trasparenti come nel reference; shuffle solo azzurro quando attivo; volume ridotto a 64px; copertina 56px e titolo più grande.
+- Logo centrale: `app-logo.jpg` ora copiato nell'output (`CopyToOutputDirectory`) e caricato con URI file esplicita (trace in `startup-trace.log` in caso contrario).

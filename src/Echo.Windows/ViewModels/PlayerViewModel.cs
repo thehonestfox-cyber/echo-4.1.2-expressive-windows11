@@ -23,6 +23,8 @@ public sealed partial class PlayerViewModel : ObservableObject
         _player.CurrentTrackChanged += track => Run(() =>
         {
             ErrorText = "";
+            PositionSeconds = 0;
+            PositionText = "00:00:00";
             CurrentTrack = track;
             QueueItems.Clear();
             foreach (var t in _player.Queue.Queue) QueueItems.Add(t);
@@ -197,6 +199,5 @@ public sealed partial class PlayerViewModel : ObservableObject
         catch { return null; }
     }
 
-    public static string Format(TimeSpan ts) =>
-        ts.TotalHours >= 1 ? ts.ToString(@"hh\:mm\:ss") : ts.ToString(@"m\:ss");
+    public static string Format(TimeSpan ts) => ts.ToString(@"hh\:mm\:ss");
 }

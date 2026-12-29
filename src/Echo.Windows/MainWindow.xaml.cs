@@ -29,14 +29,28 @@ public sealed partial class MainWindow : Window
         // stays as fallback, and the play/pause glyph stays centered on top.
         try
         {
-            var logoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app-logo.jpg");
-            if (File.Exists(logoPath))
+            string? logoPath = null;
+            foreach (var candidate in new[]
             {
+                Path.Combine(AppContext.BaseDirectory, "Assets", "app-logo.jpg"),
+                Path.Combine(AppContext.BaseDirectory, "app-logo.jpg"),
+            })
+            {
+                if (File.Exists(candidate)) { logoPath = candidate; break; }
+            }
+            if (logoPath is not null)
+            {
+                var uri = new UriBuilder { Scheme = Uri.UriSchemeFile, Path = logoPath }.Uri;
                 LogoPlayButton.Background = new Microsoft.UI.Xaml.Media.ImageBrush
                 {
-                    ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logoPath)),
+                    ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri),
                     Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill,
                 };
+                StartupDiagnostics.Trace($"LogoPlayButton applied from {logoPath}");
+            }
+            else
+            {
+                StartupDiagnostics.Trace("LogoPlayButton: app-logo.jpg NOT found next to exe (gradient fallback kept)");
             }
         }
         catch (Exception ex) { StartupDiagnostics.LogError("LogoPlayButton", ex); }

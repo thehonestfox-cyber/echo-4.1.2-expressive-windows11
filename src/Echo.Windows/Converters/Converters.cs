@@ -1,6 +1,7 @@
 using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Echo.Windows.Converters;
@@ -74,6 +75,17 @@ public sealed class MillisToDurationConverter : IValueConverter
         var ts = TimeSpan.FromMilliseconds(ms.Value);
         return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
     }
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        DependencyProperty.UnsetValue;
+}
+
+/// <summary>True → accent light-blue brush, false → neutral light gray (toggle icons).</summary>
+public sealed class BoolToAccentBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is true
+            ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 79, 179, 255))
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 230, 230, 230));
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         DependencyProperty.UnsetValue;
 }
