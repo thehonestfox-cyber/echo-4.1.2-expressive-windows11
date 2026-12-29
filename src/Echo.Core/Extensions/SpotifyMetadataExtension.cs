@@ -236,7 +236,7 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
             if (likedTracks.Count > 0)
                 shelves.Add(Shelf.ListsOfTracks("Liked songs", likedTracks));
             return (IReadOnlyList<Shelf>)shelves;
-        }))));
+        })))));
 
     public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
         new[] { new Tab("playlists", "Playlists"), new Tab("liked", "Liked songs") },
@@ -322,7 +322,7 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
             return (IReadOnlyList<Track>)items
                 .Where(i => S(i, "id").Length > 0)
                 .Select(ParseTrack).ToList();
-        }))));
+        })))));
     public async Task<Artist> LoadArtist(string id)
     {
         using var doc = JsonDocument.Parse(await GetJsonAsync($"{ApiBase}/artists/{NumericId(id)}"));
@@ -348,7 +348,7 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
                 foreach (var item in arr.EnumerateArray())
                     if (S(item, "id").Length > 0) tracks.Add(ParseTrack(item));
             return (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Top tracks", tracks) };
-        }))));
+        })))));
 
     public async Task<Playlist> LoadPlaylist(string id)
     {
@@ -370,7 +370,7 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
                 tracks.Add(ParseTrack(tr));
             }
             return (IReadOnlyList<Track>)tracks;
-        }))));
+        })))));
 
     /// <summary>
     /// Spotify is metadata-only here ON PURPOSE: it exposes no audio
