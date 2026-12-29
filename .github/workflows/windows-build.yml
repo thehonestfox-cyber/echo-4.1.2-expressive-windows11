@@ -141,16 +141,43 @@ jobs:
             if ($text.Length -eq 0) { $text = '(empty)' }
             Write-Host "::error title=XCDIAG-$title::$text"
           }
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $msbuild = & $vswhere -latest -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
-          Emit-Err "msbuild-path" "$msbuild"
-          if (-not $msbuild) { exit 0 }
-          & $msbuild src\Echo.Windows\Echo.Windows.csproj /p:Configuration=Release /p:Platform=x64 `
-            /p:RuntimeIdentifier=win-x64 /p:WindowsPackageType=None /v:m /nologo 2>&1 |
-            Tee-Object -FilePath logs\msbuild-windows.log
-          Emit-Err "msbuild-exit" "exit=$LASTEXITCODE"
-          $errors = Select-String -Path logs\msbuild-windows.log -Pattern ': error ' | Select-Object -First 15
-          foreach ($e in $errors) { Emit-Err "msbuild-error" $e.Line }
+          function Emit-FileTail($title, $path, $n) {
+            if (Test-Path $path) {
+              $lines = Get-Content $path
+              Emit-Err "$title-lines" "$($lines.Count)"
+              Emit-Err $title (($lines | Select-Object -Last $n) -join ' | ')
+            } else { Emit-Err $title "missing: $path" }
+          }
+          # 1) What did the VS MSBuild probe log say?
+          Emit-FileTail "msbuild-log-tail" "logs\msbuild-windows.log" 25
+          # 2) dotnet runtimes available
+          Emit-Err "dotnet-runtimes" ((dotnet --list-runtimes) -join ' | ')
+          $root = (Get-Location).Path
+          $projDir = Join-Path $root "src\Echo.Windows"
+          $objDir = Join-Path $projDir "obj\x64\Release\net8.0-windows10.0.19041.0\win-x64"
+          $in = Join-Path $objDir "input.json"
+          $pkgRoot = "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk"
+          $pkg = Get-ChildItem $pkgRoot -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $exe = Join-Path $pkg.FullName "tools\net472\XamlCompiler.exe"
+          $outJson = Join-Path $objDir "output-manual.json"
+          $stdoutFile = Join-Path $objDir "xc-stdout.txt"
+          $stderrFile = Join-Path $objDir "xc-stderr.txt"
+          # 3) Manual net472 run: ABSOLUTE paths + project as working directory
+          $proc = Start-Process -FilePath $exe -ArgumentList @($in, $outJson) -WorkingDirectory $projDir `
+            -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile
+          Emit-Err "manual-abs-exit" "exitcode=$($proc.ExitCode) outExists=$(Test-Path $outJson)"
+          if (Test-Path $stdoutFile) { Emit-Err "manual-abs-stdout" (Get-Content $stdoutFile -Raw) }
+          if (Test-Path $stderrFile) { Emit-Err "manual-abs-stderr" (Get-Content $stderrFile -Raw) }
+          if (Test-Path $outJson) { Emit-Err "manual-abs-output-json" (Get-Content $outJson -Raw) }
+          # 4) Any output*.json anywhere in repo?
+          $found = Get-ChildItem $root -Recurse -Filter "output*.json" -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty FullName
+          Emit-Err "output-json-anywhere" ($found -join '; ')
+          # 5) Try the net6.0 compiler assembly via dotnet exec
+          $dll = Join-Path $pkg.FullName "tools\net6.0\Microsoft.UI.Xaml.Markup.Compiler.dll"
+          $o2 = & dotnet exec $dll $in $outJson 2>&1 | Out-String
+          Emit-Err "dotnet-exec-net6-exit" "exit=$LASTEXITCODE out=$o2"
+          if (Test-Path $outJson) { Emit-Err "dotnet-exec-output-json" (Get-Content $outJson -Raw) }
 
       - name: Report build errors (annotations from logs)
         if: always()
