@@ -29,7 +29,8 @@ public sealed class YoutubeMusicExtension : IMusicExtensionClient
     private const string ApiKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WHUADvMH4";
     private const string ClientVersion = "1.20241127.01.00";
 
-    private static readonly HashSet<long> AudioItagPreference = new() { 251, 140, 256, 258, 249, 250, 139 };
+    // Ordered by preference: index is the rank (lower = preferred).
+    private static readonly long[] AudioItagPreference = { 251, 140, 256, 258, 249, 250, 139 };
     private static readonly Regex DurationRe = new(@"^(\d+):([0-5]\d)(?::([0-5]\d))?$", RegexOptions.Compiled);
     private static readonly string[] TypeLabels = { "Song", "Video", "Podcast", "Profile", "Artist", "Album", "Playlist", "EP", "Single" };
 
@@ -357,7 +358,8 @@ public sealed class YoutubeMusicExtension : IMusicExtensionClient
             var url = u.GetString();
             if (string.IsNullOrEmpty(url)) continue;
             long itag = f.TryGetProperty("itag", out var it) && it.TryGetInt64(out var iv) ? iv : -1;
-            long rank = AudioItagPreference.Contains(itag) ? itag : 1000 + itag;
+            int prefIdx = Array.IndexOf(AudioItagPreference, itag);
+            long rank = prefIdx >= 0 ? prefIdx : 100 + itag;
             if (rank < bestRank) { bestRank = rank; bestUrl = url; }
         }
 
