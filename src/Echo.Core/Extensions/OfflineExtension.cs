@@ -61,7 +61,7 @@ public sealed class OfflineExtensionClient : IMusicExtensionClient
         }
     }
 
-    public IReadOnlyList<Track> Scan()
+    public List<Track> Scan()
     {
         var results = new List<Track>();
         var blackFolders = Split(_settings.BlacklistFolders);

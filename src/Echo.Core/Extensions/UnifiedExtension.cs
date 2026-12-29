@@ -523,7 +523,7 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
 
     public Task<Feed<Track>> LoadPlaylistTracks(string id) => Task.FromResult(new Feed<Track>(
         new[] { new Tab("tracks", "Tracks") },
-        _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(() => ReadPlaylistTracks(id))))));
+        _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(async () => await ReadPlaylistTracks(id))))));
 
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     public void Dispose() { _db.Dispose(); _gate.Dispose(); }
