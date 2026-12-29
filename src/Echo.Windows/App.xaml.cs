@@ -125,14 +125,29 @@ public partial class App : Application
         Services = services.BuildServiceProvider();
         StartupDiagnostics.Trace("DI ready");
 
-        // F28: light/dark/system from settings (Android THEME_KEY)
-        if (settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
-        else if (settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
-        // "system": leave Application default (follows OS)
-
         StartupDiagnostics.Trace("creating MainWindow");
         var window = new MainWindow();
         MainWindowInstance = window;
+
+        // F28: light/dark/system from settings (Android THEME_KEY).
+        // NOTE: Application.RequestedTheme setter throws COMException
+        // (0x80131515) in unpackaged WinUI 3 on some machines once a
+        // non-system theme is persisted — apply the theme to the window's
+        // root element instead (same mechanism as SettingsPage live apply).
+        try
+        {
+            var theme = settings.Theme switch
+            {
+                "light" => ElementTheme.Light,
+                "dark" => ElementTheme.Dark,
+                _ => ElementTheme.Default, // "system": follow OS
+            };
+            if (theme != ElementTheme.Default && window.Content is FrameworkElement root)
+                root.RequestedTheme = theme;
+            StartupDiagnostics.Trace($"theme applied: {settings.Theme}");
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("ApplyTheme", ex); }
+
         window.Activate();
         StartupDiagnostics.Trace("MainWindow activated");
     }
