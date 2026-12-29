@@ -72,17 +72,29 @@ public sealed partial class MediaDetailsViewModel : ObservableObject
         finally { IsLoading = false; }
     }
 
-    // Offline first (local ids), then Unified delegation (extension ids like itunes:).
+    // Offline first (local ids), then Unified delegation (extension ids like
+    // spotify:album:...). Offline returns EMPTY feeds for unknown ids instead
+    // of throwing, so an empty offline result must fall through to Unified.
     private async Task<IReadOnlyList<Track>> LoadAlbumTracksSafeAsync(string id)
     {
-        try { return await LoadTracksFeed(_offline.LoadAlbumTracks(id)); }
-        catch (EchoException) { return await LoadTracksFeed(_unified.LoadAlbumTracks(id)); }
+        try
+        {
+            var local = await LoadTracksFeed(_offline.LoadAlbumTracks(id));
+            if (local.Count > 0) return local;
+        }
+        catch (EchoException) { }
+        return await LoadTracksFeed(_unified.LoadAlbumTracks(id));
     }
 
     private async Task<IReadOnlyList<Track>> LoadPlaylistTracksSafeAsync(string id)
     {
-        try { return await LoadTracksFeed(_offline.LoadPlaylistTracks(id)); }
-        catch (EchoException) { return await LoadTracksFeed(_unified.LoadPlaylistTracks(id)); }
+        try
+        {
+            var local = await LoadTracksFeed(_offline.LoadPlaylistTracks(id));
+            if (local.Count > 0) return local;
+        }
+        catch (EchoException) { }
+        return await LoadTracksFeed(_unified.LoadPlaylistTracks(id));
     }
 
     private async Task<IReadOnlyList<Track>> LoadArtistTracksSafeAsync(string id)

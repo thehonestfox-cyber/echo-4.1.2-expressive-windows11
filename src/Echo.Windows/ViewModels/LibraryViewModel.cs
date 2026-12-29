@@ -84,4 +84,30 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (queue.Count == 0) queue = new List<Track> { track };
         await _player.PlayTracksAsync(queue, Math.Max(0, queue.IndexOf(track)));
     }
+
+    /// <summary>Direct play from a playlist/album card (reference card play button).</summary>
+    [RelayCommand]
+    private async Task PlayItem(EchoMediaItem? item)
+    {
+        if (item is null) return;
+        try
+        {
+            var tracks = item switch
+            {
+                Playlist p => await LoadTracksFeed(_unified.LoadPlaylistTracks(p.Id)),
+                Album a => await LoadTracksFeed(_unified.LoadAlbumTracks(a.Id)),
+                _ => Array.Empty<Track>(),
+            };
+            if (tracks.Count > 0) await _player.PlayTracksAsync(tracks.ToList(), 0);
+            else ErrorText = "Nothing playable in this item";
+        }
+        catch (Exception ex) { ErrorText = ex.Message; }
+    }
+
+    private static async Task<IReadOnlyList<Track>> LoadTracksFeed(Task<Feed<Track>> feedTask)
+    {
+        var feed = await feedTask;
+        var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
+        return await data.PagedData.LoadAll();
+    }
 }

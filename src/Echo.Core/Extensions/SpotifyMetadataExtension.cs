@@ -77,7 +77,7 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
             Path = "builtin://spotify",
             Type = ExtensionType.Music,
             Id = ExtensionId,
-            Name = "Spotify (metadata)",
+            Name = "Spotify",
             Version = "windows-1.0",
             Description = "Your Spotify playlists and library as metadata. Audio comes from Combine (YouTube Music / Deezer). Connect your account on this page first.",
             Author = "Echo for Windows (builtin)",

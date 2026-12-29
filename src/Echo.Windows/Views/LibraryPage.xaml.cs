@@ -76,4 +76,16 @@ public sealed partial class LibraryPage : Page
         if (e.ClickedItem is EchoMediaItem item && item is not Track)
             App.MainWindowInstance?.NavigateToMediaDetails(item);
     }
+
+    private void PlayPlaylist_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is EchoMediaItem item)
+            ViewModel.PlayItemCommand.Execute(item);
+    }
+
+    private void MorePlaylist_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is EchoMediaItem item && item is not Track)
+            App.MainWindowInstance?.NavigateToMediaDetails(item);
+    }
 }

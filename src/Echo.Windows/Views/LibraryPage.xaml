@@ -4,16 +4,17 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Padding="24">
         <ScrollViewer>
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="8">
                 <TextBlock Text="Library" Style="{ThemeResource TitleTextBlockStyle}" />
-                <!-- New playlist: under the title, right-aligned (reference layout); no sort control. -->
-                <Button Content="New playlist" Click="NewPlaylist_Click" HorizontalAlignment="Right" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
-                <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
+                <!-- New playlist: under the title, LEFT-aligned (reference layout). -->
+                <Button Content="New playlist" Click="NewPlaylist_Click" HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap"
+                           Visibility="{Binding ErrorText, Converter={StaticResource HasValueConv}}" />
+                <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left"
+                              Visibility="{Binding IsLoading, Converter={StaticResource BoolVisConv}}" />
                 <!-- Horizontal accent underline on the selected tab (SelectorBar);
-                     items are built in code-behind (SyncTabsBar) because this
-                     WinAppSDK SelectorBar has no ItemsSource/ItemTemplate. -->
-                <SelectorBar x:Name="TabsBar" SelectionChanged="TabsBar_SelectionChanged" />
+                     items are built in code-behind (SyncTabsBar). -->
+                <SelectorBar x:Name="TabsBar" SelectionChanged="TabsBar_SelectionChanged" Padding="0" Margin="0,-6,0,0" />
                 <ListView ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
@@ -43,6 +44,9 @@
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
                                 </ListView>
+                                <!-- Playlist/album cards (reference style): cover with circular
+                                     play (bottom-left) and open (bottom-right) buttons overlaid,
+                                     title + track count below. No selection checkbox. -->
                                 <ListView ItemsSource="{Binding Items}" SelectionMode="None" ItemClick="Media_ItemClick" Background="Transparent"
                                           ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.VerticalScrollMode="Disabled">
                                     <ListView.ItemsPanel>
@@ -50,13 +54,29 @@
                                     </ListView.ItemsPanel>
                                     <ListView.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Width="160" Margin="0,0,14,0" Spacing="6">
-                                                <Border Width="160" Height="160" CornerRadius="12"
-                                                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
-                                                    <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                            <StackPanel Width="190" Margin="0,0,14,0">
+                                                <Border CornerRadius="8" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                                                    <StackPanel>
+                                                        <Grid Height="190">
+                                                            <TextBlock Text="♪" FontSize="64" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.5" />
+                                                            <Image Source="{Binding Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                                                            <Button Click="PlayPlaylist_Click" Width="44" Height="44" CornerRadius="22" Margin="10"
+                                                                    HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                                    ToolTipService.ToolTip="Play">
+                                                                <FontIcon Glyph="&#xE768;" FontSize="14" />
+                                                            </Button>
+                                                            <Button Click="MorePlaylist_Click" Width="44" Height="44" CornerRadius="22" Margin="10"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                                    ToolTipService.ToolTip="Open details">
+                                                                <FontIcon Glyph="&#xE712;" FontSize="14" />
+                                                            </Button>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Title}" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                                                   TextTrimming="CharacterEllipsis" Margin="10,10,10,0" />
+                                                        <TextBlock Text="{Binding Subtitle}" Opacity="0.7"
+                                                                   TextTrimming="CharacterEllipsis" Margin="10,2,10,10" />
+                                                    </StackPanel>
                                                 </Border>
-                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>

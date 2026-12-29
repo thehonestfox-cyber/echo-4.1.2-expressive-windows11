@@ -115,3 +115,8 @@
 
 - Le tab della Libreria ora usano `SelectorBar`: linea blu orizzontale sotto la voce selezionata (niente più barra verticale del ListView), scroll orizzontale automatico con molte tab (locali + Offline + Spotify).
 - Header Libreria come da riferimento indicato dall'utente: titolo, poi pulsante "New playlist" allineato a destra sulla riga sotto; nessun controllo "Ordina per".
+## 2026-12-29 — Libreria: pulsante a sinistra, card playlist stile reference, spazio ridotto
+
+- "New playlist" allineato a sinistra sotto il titolo; rimosso lo spazio vuoto tra pulsante e tab (errori/progresso compressi quando inattivi).
+- Card playlist/album stile reference: cover con play circolare (riproduce direttamente) e apri (dettagli) in basso, titolo + conteggio brani, nessuna checkbox. Playlist locali ora mostrano "N songs".
+- Fix: aprire una playlist Spotify dai dettagli ora carica davvero le tracce (delega al provider; prima il DB locale vuoto o il fallback Offline lo impedivano). Estensione rinominata "Spotify" (tab più corte).

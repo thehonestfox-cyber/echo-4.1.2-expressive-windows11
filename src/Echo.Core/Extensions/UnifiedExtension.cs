@@ -479,7 +479,8 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         try
         {
             using var cmd = _db.CreateCommand();
-            cmd.CommandText = "SELECT id,title,description,cover,privacy FROM playlists ORDER BY title";
+            cmd.CommandText = "SELECT id,title,description,cover,privacy," +
+                "(SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = playlists.id) FROM playlists ORDER BY title";
             var list = new List<Playlist>();
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -490,6 +491,8 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                     Description = r.IsDBNull(2) ? null : r.GetString(2),
                     Cover = r.IsDBNull(3) ? null : r.GetString(3),
                     Privacy = r.IsDBNull(4) ? null : r.GetString(4),
+                    TrackCount = r.GetInt64(5),
+                    Subtitle = r.GetInt64(5) == 1 ? "1 song" : $"{r.GetInt64(5)} songs",
                     IsEditable = true,
                     Extras = new() { ["extension_id"] = UnifiedId },
                 });
@@ -618,9 +621,25 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         ListEditablePlaylists().ContinueWith(t =>
             t.Result.FirstOrDefault(p => p.Id == id) ?? throw new EchoException($"Playlist not found: {id}"));
 
-    public Task<Feed<Track>> LoadPlaylistTracks(string id) => Task.FromResult(new Feed<Track>(
-        new[] { new Tab("tracks", "Tracks") },
-        _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(async () => await ReadPlaylistTracks(id))))));
+    public async Task<Feed<Track>> LoadPlaylistTracks(string id)
+    {
+        // Local Unified playlists have ids "playlist:{guid}" (sqlite-backed).
+        // Anything else (e.g. "spotify:playlist:...") belongs to a provider:
+        // delegate to it instead of reading the local DB (which is empty).
+        if (!id.StartsWith("playlist:", StringComparison.Ordinal))
+        {
+            var colon = id.IndexOf(':');
+            if (colon > 0)
+            {
+                var extId = id[..colon];
+                var ext = _musicExtensions.FirstOrDefault(e => e.Metadata.Id == extId);
+                if (ext is not null) return await ext.LoadPlaylistTracks(id);
+            }
+        }
+        return new Feed<Track>(
+            new[] { new Tab("tracks", "Tracks") },
+            _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(async () => await ReadPlaylistTracks(id)))));
+    }
 
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     public void Dispose() { _db.Dispose(); _gate.Dispose(); }

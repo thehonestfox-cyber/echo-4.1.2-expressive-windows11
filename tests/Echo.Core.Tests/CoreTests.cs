@@ -643,3 +643,34 @@ public class UnifiedRobustnessTests
         Assert.Equal("https://audio.example/ok.mp3", Assert.Single(loaded.Sources).Url);
     }
 }
+
+public class UnifiedPlaylistDelegationTests
+{
+    private sealed class PlaylistProvider : Echo.Core.Clients.IMusicExtensionClient
+    {
+        public ExtensionMetadata Metadata { get; } = new() { Id = "fakeprov", Name = "FakeProv", Type = ExtensionType.Music, ClassName = "Fake.Lib", Path = "builtin://fakelib", Version = "test-1" };
+        public static readonly Track ProvTrack = new()
+        {
+            Id = "fakeprov:track:1",
+            Title = "Prov Song",
+            Streamables = new List<Streamable> { new("fakeprov:track:1", 0, StreamableMediaType.Server) },
+            Extras = new Dictionary<string, string> { ["extension_id"] = "fakeprov" },
+        };
+        public Task<Feed<Track>> LoadPlaylistTracks(string id) => Task.FromResult(new Feed<Track>(
+            new[] { new Tab("tracks", "Tracks") },
+            _ => Task.FromResult(new FeedData<Track>(new Echo.Core.Helpers.PagedData<Track>.Single(async () =>
+                (IReadOnlyList<Track>)new[] { ProvTrack }))))));
+    }
+
+    [Fact]
+    public async Task LoadPlaylistTracks_ProviderId_DelegatesToProvider()
+    {
+        using var unified = new UnifiedExtensionClient();
+        unified.SetMusicExtensions(new Echo.Core.Clients.IMusicExtensionClient[] { new PlaylistProvider() });
+        var feed = await unified.LoadPlaylistTracks("fakeprov:playlist:9");
+        var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
+        var tracks = await data.PagedData.LoadAll();
+        Assert.Single(tracks);
+        Assert.Equal("Prov Song", tracks[0].Title);
+    }
+}
