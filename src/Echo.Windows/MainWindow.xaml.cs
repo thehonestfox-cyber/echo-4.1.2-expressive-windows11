@@ -18,7 +18,9 @@ public sealed partial class MainWindow : Window
         if (Content is FrameworkElement rootElement)
             rootElement.DataContext = App.Get<MainViewModel>();
         ExtendsContentIntoTitleBar = true;
-        SetTitleBar(NavView);
+        // Only the dedicated 48px strip is the drag region — NOT the whole
+        // NavigationView (that would make the whole window draggable).
+        SetTitleBar(AppTitleBar);
         try { WindowBackdropHelper.ApplyMica(this); }
         catch (Exception ex) { StartupDiagnostics.LogError("MicaBackdrop", ex); }
         var player = App.Get<PlayerService>();

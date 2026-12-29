@@ -215,3 +215,64 @@ public class SettingsAutoSaveTests
         Assert.Equal(777, reloaded.CacheSize);
     }
 }
+
+public class DeezerExtensionTests
+{
+    private const string SearchJson = """
+        {"data":[
+          {"id":3135556,"title":"Harder Better Faster Stronger","duration":224,
+           "preview":"https://cdns-preview-1.dzcdn.net/stream/c1.mp3",
+           "artist":{"id":27,"name":"Daft Punk"},
+           "album":{"id":302127,"title":"Discovery","cover_medium":"https://x/cover.jpg","cover_big":"https://x/cover-big.jpg"},
+           "type":"track"}
+        ],"total":1}
+        """;
+
+    [Fact]
+    public void ParseSearchJson_MapsPreviewArtistAlbumDuration()
+    {
+        var tracks = DeezerPreviewExtension.ParseSearchJson(SearchJson);
+        var t = Assert.Single(tracks);
+        Assert.Equal("deezer:track:3135556", t.Id);
+        Assert.Equal("Harder Better Faster Stronger", t.Title);
+        Assert.Equal(224_000, t.DurationMs);
+        var streamable = Assert.Single(t.Streamables);
+        Assert.Equal("https://cdns-preview-1.dzcdn.net/stream/c1.mp3", streamable.Id);
+        Assert.Equal("Daft Punk", Assert.Single(t.Artists).Title);
+        Assert.Equal("Discovery", t.Album!.Title);
+        Assert.Equal("deezer-preview", t.ExtensionId);
+    }
+
+    [Fact]
+    public void ParseSearchJson_NoData_ReturnsEmpty()
+    {
+        Assert.Empty(DeezerPreviewExtension.ParseSearchJson("""{"total":0}"""));
+    }
+}
+
+public class RadioBrowserExtensionTests
+{
+    private const string StationsJson = """
+        [{"stationuuid":"abc-123","name":"SomaFM Groove Salad",
+          "url":"http://ice1.somafm.com/groovesalad-128-mp3",
+          "url_resolved":"https://ice1.somafm.com/groovesalad-128-mp3",
+          "homepage":"https://somafm.com","favicon":"https://x/favicon.png",
+          "tags":"ambient chill","country":"United States","language":"English",
+          "codec":"MP3","bitrate":128,"votes":100}]
+        """;
+
+    [Fact]
+    public void ParseStationsJson_MapsStreamSubtitleAndLiveDuration()
+    {
+        var stations = RadioBrowserExtension.ParseStationsJson(StationsJson);
+        var t = Assert.Single(stations);
+        Assert.Equal("radio:station:abc-123", t.Id);
+        Assert.Equal("SomaFM Groove Salad", t.Title);
+        Assert.Null(t.DurationMs); // live radio
+        var streamable = Assert.Single(t.Streamables);
+        Assert.Equal("https://ice1.somafm.com/groovesalad-128-mp3", streamable.Id);
+        Assert.Contains("United States", t.Subtitle);
+        Assert.Contains("MP3 128 kbps", t.Subtitle);
+        Assert.Equal("radio-browser", t.ExtensionId);
+    }
+}

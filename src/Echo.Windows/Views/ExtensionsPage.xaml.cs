@@ -43,6 +43,7 @@ public sealed partial class ExtensionsPage : Page
     {
         var picker = new FileOpenPicker();
         picker.FileTypeFilter.Add(".json");
+        picker.FileTypeFilter.Add(".eapk"); // selectable so ImportManifest can explain why Android packages cannot run on Windows
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindowInstance!));
         var file = await picker.PickSingleFileAsync();
         if (file is not null)

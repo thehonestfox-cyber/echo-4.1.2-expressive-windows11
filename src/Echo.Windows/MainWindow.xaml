@@ -6,12 +6,25 @@
     Title="ECHO FOR WINDOWS 11">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <NavigationView x:Name="NavView" Grid.Row="0" IsBackButtonVisible="Collapsed"
-                        PaneTitle="ECHO" SelectionChanged="NavView_SelectionChanged">
+        <!-- Custom title bar: ONLY this strip is a drag region (SetTitleBar in code).
+             Passing the whole NavigationView would make the entire window draggable. -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <SymbolIcon Grid.Column="0" Symbol="Play" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="ECHO FOR WINDOWS 11" VerticalAlignment="Center"
+                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+        </Grid>
+
+        <NavigationView x:Name="NavView" Grid.Row="1" IsBackButtonVisible="Collapsed"
+                        SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Home" Tag="home">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
@@ -41,7 +54,7 @@
         </NavigationView>
 
         <!-- Mini-player (Android item_player_collapsed) -->
-        <Border Grid.Row="1" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+        <Border Grid.Row="2" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
                 BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 Padding="12,8">
             <Grid>

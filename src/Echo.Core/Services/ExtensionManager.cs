@@ -79,8 +79,19 @@ public sealed partial class ExtensionManager : CommunityToolkit.Mvvm.ComponentMo
     /// <summary>Imports an .echoext.json manifest file into the extensions folder.</summary>
     public ExtensionMetadata ImportManifest(string sourcePath)
     {
+        // Android .eapk packages are DEX bytecode for the Android runtime:
+        // they can NEVER load on Windows (different VM/OS), so say so plainly
+        // instead of failing obscurely. Windows extensions are native C#
+        // implementations; third-party ones ship .echoext.json manifests.
+        if (string.Equals(Path.GetExtension(sourcePath), ".eapk", StringComparison.OrdinalIgnoreCase))
+            throw new EchoException(
+                "Android extension packages (.eapk) cannot run on Windows: they contain Android/DEX bytecode for a different operating system and runtime. " +
+                "Windows extensions must be native Windows implementations; additional ones are distributed as .echoext.json manifests. " +
+                "Built-in Windows extensions (Offline, Unified, iTunes, Deezer, Radio Browser) are listed above.");
         var meta = JsonSerializer.Deserialize<ExtensionMetadata>(File.ReadAllText(sourcePath), JsonOpts)
             ?? throw new EchoException("Invalid extension manifest");
+        if (string.IsNullOrWhiteSpace(meta.Id) || string.IsNullOrWhiteSpace(meta.Name))
+            throw new EchoException("Invalid extension manifest: 'id' and 'name' fields are required");
         var dest = Path.Combine(_folder, $"{meta.Id}.echoext.json");
         File.Copy(sourcePath, dest, overwrite: true);
         Discover();

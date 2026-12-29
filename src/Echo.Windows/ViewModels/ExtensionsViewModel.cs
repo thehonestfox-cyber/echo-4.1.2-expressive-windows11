@@ -15,14 +15,18 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly UnifiedExtensionClient _unified;
 
     private readonly ItunesPreviewExtension? _itunes;
+    private readonly DeezerPreviewExtension? _deezer;
+    private readonly RadioBrowserExtension? _radio;
 
     public ExtensionsViewModel(ExtensionManager manager, OfflineExtensionClient offline, UnifiedExtensionClient unified,
-        ItunesPreviewExtension? itunes = null)
+        ItunesPreviewExtension? itunes = null, DeezerPreviewExtension? deezer = null, RadioBrowserExtension? radio = null)
     {
         _manager = manager;
         _offline = offline;
         _unified = unified;
         _itunes = itunes;
+        _deezer = deezer;
+        _radio = radio;
         Refresh();
     }
 
@@ -40,6 +44,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         Builtin.Add(_offline.Metadata);
         Builtin.Add(_unified.Metadata);
         if (_itunes is not null) Builtin.Add(_itunes.Metadata);
+        if (_deezer is not null) Builtin.Add(_deezer.Metadata);
+        if (_radio is not null) Builtin.Add(_radio.Metadata);
         _manager.Discover();
     }
 

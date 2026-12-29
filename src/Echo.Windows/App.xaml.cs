@@ -53,7 +53,9 @@ public partial class App : Application
             },
         };
         var itunes = new ItunesPreviewExtension();
-        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes });
+        var deezer = new DeezerPreviewExtension();
+        var radio = new RadioBrowserExtension();
+        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes, deezer, radio });
 
         var extensions = new ExtensionManager();
         extensions.Discover();
@@ -74,7 +76,7 @@ public partial class App : Application
         // otherwise local file path (Offline), otherwise first music extension.
         player.StreamResolver = async track =>
         {
-            var allExtensions = new IMusicExtensionClient[] { offline, itunes };
+            var allExtensions = new IMusicExtensionClient[] { offline, itunes, deezer, radio };
             if (!string.IsNullOrEmpty(track.ExtensionId) && track.ExtensionId != "unified")
             {
                 var owner = allExtensions.FirstOrDefault(e => e.Metadata.Id == track.ExtensionId);
@@ -106,6 +108,8 @@ public partial class App : Application
         services.AddSingleton(unified);
         services.AddSingleton(offline);
         services.AddSingleton(itunes);
+        services.AddSingleton(deezer);
+        services.AddSingleton(radio);
         services.AddSingleton(extensions);
         services.AddSingleton(downloads);
         services.AddSingleton(player);
