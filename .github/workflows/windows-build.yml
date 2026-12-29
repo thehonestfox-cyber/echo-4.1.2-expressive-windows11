@@ -1,0 +1,183 @@
+name: Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package (x64)
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK 8.0.404
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.404'
+
+      - name: Prepare log folders
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force logs, test-results | Out-Null
+
+      - name: Verify toolchain (dotnet, MSBuild, Windows SDK)
+        shell: pwsh
+        run: |
+          dotnet --info | Tee-Object -FilePath logs\dotnet-info.txt
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            $msbuild = & $vswhere -latest -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+            if ($msbuild) {
+              Write-Host "MSBuild: $msbuild"
+              & $msbuild -version | Tee-Object -FilePath logs\msbuild-version.txt
+            } else { Write-Host "MSBuild not found via vswhere" }
+            & $vswhere -latest -property installationVersion
+          }
+          Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty Name | Tee-Object -FilePath logs\windows-sdks.txt
+
+      # ---- Echo.Core (net8.0) ----
+      - name: Restore Echo.Core
+        shell: pwsh
+        run: |
+          dotnet restore src\Echo.Core\Echo.Core.csproj | Tee-Object -FilePath logs\restore-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Restore tests
+        shell: pwsh
+        run: |
+          dotnet restore tests\Echo.Core.Tests\Echo.Core.Tests.csproj | Tee-Object -FilePath logs\restore-tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Echo.Core (Release)
+        id: build-core
+        shell: pwsh
+        run: |
+          dotnet build src\Echo.Core\Echo.Core.csproj -c Release --no-restore | Tee-Object -FilePath logs\build-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run xUnit tests
+        id: test
+        shell: pwsh
+        run: |
+          dotnet test tests\Echo.Core.Tests\Echo.Core.Tests.csproj -c Release --no-restore `
+            --logger "trx;LogFileName=test-results.trx" `
+            --results-directory test-results | Tee-Object -FilePath logs\test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # ---- Echo.Windows (WinUI 3, x64) ----
+      - name: Restore Echo.Windows (win-x64)
+        shell: pwsh
+        run: |
+          dotnet restore src\Echo.Windows\Echo.Windows.csproj -r win-x64 -p:Platform=x64 | Tee-Object -FilePath logs\restore-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Echo.Windows (Release x64)
+        id: build-windows
+        shell: pwsh
+        run: |
+          dotnet build src\Echo.Windows\Echo.Windows.csproj -c Release --no-restore -p:Platform=x64 | Tee-Object -FilePath logs\build-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish Echo.Windows (self-contained win-x64)
+        id: publish
+        shell: pwsh
+        run: |
+          dotnet publish src\Echo.Windows\Echo.Windows.csproj -c Release --no-restore -p:Platform=x64 `
+            -r win-x64 --self-contained true -o publish -p:WindowsPackageType=None | Tee-Object -FilePath logs\publish.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path publish\Echo.Windows.exe)) { Write-Error "publish\Echo.Windows.exe missing"; exit 1 }
+
+      - name: Stage Echo-Windows-Release folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force Echo-Windows-Release | Out-Null
+          Copy-Item publish\* Echo-Windows-Release\ -Recurse -Force
+          if (Test-Path test-results\test-results.trx) {
+            Copy-Item test-results\test-results.trx Echo-Windows-Release\test-results.trx -Force
+          }
+          Get-ChildItem Echo-Windows-Release | Select-Object Name, Length |
+            Tee-Object -FilePath logs\release-contents.txt
+
+      # ---- Installer (Inno Setup) ----
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Tee-Object -FilePath logs\innosetup-install.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build installer (Echo-Setup.exe)
+        id: installer
+        shell: pwsh
+        run: |
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) { $iscc = Get-Item $candidate }
+          }
+          if (-not $iscc) { Write-Error "ISCC.exe not found"; exit 1 }
+          New-Item -ItemType Directory -Force installer | Out-Null
+          & $iscc.Source "$PWD\packaging\Echo.iss" | Tee-Object -FilePath logs\installer-build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path installer\Echo-Setup.exe)) { Write-Error "installer\Echo-Setup.exe missing"; exit 1 }
+
+      - name: Upload Echo-Windows-x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-Windows-x64
+          path: Echo-Windows-Release
+          if-no-files-found: error
+
+      - name: Upload Echo-Setup-x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-Setup-x64
+          path: installer
+          if-no-files-found: error
+
+      - name: Upload build logs and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-Build-Logs
+          path: |
+            logs
+            test-results
+          if-no-files-found: ignore
+
+      - name: Job summary
+        if: always()
+        shell: pwsh
+        run: |
+          $lines = @(
+            "## Echo for Windows 11 — build summary",
+            "",
+            "| Step | Outcome |",
+            "|---|---|",
+            "| xUnit tests | $($env:TEST_OUTCOME) |",
+            "| Build Echo.Core | $($env:CORE_OUTCOME) |",
+            "| Build Echo.Windows x64 | $($env:WIN_OUTCOME) |",
+            "| Publish win-x64 | $($env:PUB_OUTCOME) |",
+            "| Installer | $($env:INST_OUTCOME) |",
+            "",
+            "Artifacts: `Echo-Windows-x64`, `Echo-Setup-x64`, `Echo-Build-Logs` (when their steps succeeded)."
+          )
+          $lines | Tee-Object -FilePath logs\summary.md | Out-String | Write-Host
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+        env:
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          CORE_OUTCOME: ${{ steps.build-core.outcome }}
+          WIN_OUTCOME: ${{ steps.build-windows.outcome }}
+          PUB_OUTCOME: ${{ steps.publish.outcome }}
+          INST_OUTCOME: ${{ steps.installer.outcome }}

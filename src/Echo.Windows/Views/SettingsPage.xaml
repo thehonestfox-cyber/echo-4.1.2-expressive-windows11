@@ -1,0 +1,80 @@
+<Page
+    x:Class="Echo.Windows.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24">
+        <ScrollViewer>
+            <StackPanel Spacing="18" MaxWidth="860">
+                <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock Text="{Binding StatusText}" Opacity="0.8" TextWrapping="Wrap" />
+
+                <TextBlock Text="Look &amp; Feel" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Theme" />
+                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Settings.Theme, Mode=TwoWay}" HorizontalAlignment="Left" MinWidth="220" />
+                    <ToggleSwitch Header="Custom theme colour" IsOn="{Binding Settings.CustomTheme, Mode=TwoWay}" />
+                    <TextBlock Text="Accent colour (hex, applies when Custom theme is on)" />
+                    <TextBox Text="{Binding Settings.Color, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="#FF8C00" MaxWidth="300" HorizontalAlignment="Left" />
+                    <ToggleSwitch Header="AMOLED (pure black)" IsOn="{Binding Settings.Amoled, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Dynamic player colour from artwork" IsOn="{Binding Settings.DynamicPlayer, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Big cover" IsOn="{Binding Settings.BigCover, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Background gradient" IsOn="{Binding Settings.BgGradient, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Navbar/mini-player gradient" IsOn="{Binding Settings.NavbarGradient, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Show background artwork" IsOn="{Binding Settings.ShowBackground, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Animations" IsOn="{Binding Settings.Animations, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Back animations" IsOn="{Binding Settings.BackAnim, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Scroll animations" IsOn="{Binding Settings.SharedElement, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Scroll bar" IsOn="{Binding Settings.ScrollBar, Mode=TwoWay}" />
+                </StackPanel>
+
+                <TextBlock Text="Player" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Stream quality (metered connections)" />
+                    <ComboBox ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding Settings.StreamQuality, Mode=TwoWay}" HorizontalAlignment="Left" MinWidth="220" />
+                    <TextBlock Text="Stream quality (unmetered connections)" />
+                    <ComboBox ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding Settings.UnmeteredStreamQuality, Mode=TwoWay}" HorizontalAlignment="Left" MinWidth="220" />
+                    <TextBlock Text="Cache size (MB)" />
+                    <Slider Minimum="64" Maximum="4096" StepFrequency="64" Value="{Binding Settings.CacheSize, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Skip silence" IsOn="{Binding Settings.SkipSilence, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Keep queue between sessions" IsOn="{Binding Settings.KeepQueue, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Stop player when closed" IsOn="{Binding Settings.ClosePlayer, Mode=TwoWay}" />
+                    <ToggleSwitch Header="More brain capacity (offload processing)" IsOn="{Binding Settings.Offload, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Auto-start radio when queue ends" IsOn="{Binding Settings.AutoStartRadio, Mode=TwoWay}" />
+                    <TextBlock Text="Playback speed" />
+                    <Slider Minimum="0.5" Maximum="2" StepFrequency="0.25" Value="{Binding Settings.PlaybackSpeed, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Change pitch with speed" IsOn="{Binding Settings.ChangePitch, Mode=TwoWay}" />
+                    <TextBlock Text="Bass boost (persisted; Windows exposes no system EQ API — see Known Issues K5)" />
+                    <Slider Minimum="0" Maximum="100" Value="{Binding Settings.BassBoost, Mode=TwoWay}" />
+                </StackPanel>
+
+                <TextBlock Text="Offline library" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <StackPanel Spacing="8">
+                    <ToggleSwitch Header="Refresh library on reload" IsOn="{Binding Settings.RefreshLibraryOnReload, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Show Unified tabs in Library" IsOn="{Binding Settings.ShowTabs, Mode=TwoWay}" />
+                    <TextBlock Text="Duration filter (seconds, 0 = off)" />
+                    <TextBox Text="{Binding Settings.DurationFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" MinWidth="160" />
+                    <TextBlock Text="Blacklist folders (; separated)" />
+                    <TextBox Text="{Binding Settings.BlacklistFolders, Mode=TwoWay}" AcceptsReturn="True" />
+                    <TextBlock Text="Blacklist folder keywords (; separated)" />
+                    <TextBox Text="{Binding Settings.BlacklistFolderKeywords, Mode=TwoWay}" AcceptsReturn="True" />
+                    <TextBlock Text="Artist exclusions (; separated)" />
+                    <TextBox Text="{Binding Settings.ArtistExclusions, Mode=TwoWay}" AcceptsReturn="True" />
+                </StackPanel>
+
+                <TextBlock Text="Other" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <StackPanel Spacing="8">
+                    <ToggleSwitch Header="Check for updates" IsOn="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
+                    <TextBlock Text="Language (system = Windows language)" />
+                    <TextBox Text="{Binding Settings.Language, Mode=TwoWay}" MaxWidth="300" HorizontalAlignment="Left" />
+                    <TextBlock Text="Exported settings JSON (copy from here)" TextWrapping="Wrap" />
+                    <Button Content="Export settings" Command="{Binding ExportSettingsCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="Import settings JSON" />
+                    <TextBox Text="{Binding ImportJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="90" />
+                    <Button Content="Import settings" Command="{Binding ImportSettingsCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <Button Content="Save settings" Command="{Binding SaveCommand}" HorizontalAlignment="Left" Padding="16,8" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

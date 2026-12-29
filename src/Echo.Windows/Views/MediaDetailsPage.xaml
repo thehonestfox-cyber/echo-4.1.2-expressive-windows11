@@ -1,0 +1,45 @@
+<Page
+    x:Class="Echo.Windows.Views.MediaDetailsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24">
+        <ScrollViewer>
+            <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Subtitle}" Opacity="0.75" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="▶ Play" Command="{Binding PlayAllCommand}" />
+                    <Button Content="⇄ Shuffle" Command="{Binding ShuffleAllCommand}" />
+                    <Button Content="Radio" Command="{Binding StartRadioCommand}" />
+                    <ToggleButton Content="♥ Like" Command="{Binding ToggleLikeCommand}" IsChecked="{Binding IsLiked, Mode=OneWay}" />
+                    <ToggleButton Content="Save" Command="{Binding ToggleSaveCommand}" IsChecked="{Binding IsSaved, Mode=OneWay}" />
+                    <Button Content="Download all" Command="{Binding DownloadAllCommand}" />
+                    <Button Content="Edit playlist" Click="EditPlaylist_Click" />
+                </StackPanel>
+                <ListView ItemsSource="{Binding Tracks}" SelectionMode="None" ItemClick="Track_ItemClick" Background="Transparent">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="+ Playlist" Tag="{Binding}"
+                                        Click="SaveToPlaylist_Click" Margin="4,0" />
+                                <Button Grid.Column="2" Content="Download" Tag="{Binding}"
+                                        Click="DownloadTrack_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

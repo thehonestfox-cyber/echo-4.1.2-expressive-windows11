@@ -1,0 +1,36 @@
+# PROJECT_ISSUES
+
+- **K1 — Strumenti RE in sandbox:** nessun Java/JADX/APKTool/aapt2 e nessun
+  accesso apt (permessi). Usati Androguard 4.1.4 (pip, venv locale) + sorgente
+  nightly. Impatto: nessun sorgente decompilato riga-per-riga dall'APK; le
+  classi app offuscate R8 (solo 316 nomi leggibili su 12.098) sono state
+  correlate ai nomi sorgente nightly (stesso `versionCode 854`, stessa revision
+  `626768779a7a13b22ce3067e320c906f7d52737f`).
+- **K2 — Build Windows impossibile qui:** sandbox Linux senza .NET SDK; WinUI 3
+  richiede Windows. Nessuna build/MSIX dichiarato. Test xUnit scritti ma non eseguiti.
+- **K3 — Estensioni Android DEX non portabili:** `.eapk` caricati via
+  DexClassLoader in `ExtensionLoader.kt`; su Windows serve riscrittura C# per
+  estensione. Il loader Windows accetta solo manifest `.echoext.json`.
+- **K4 — WebView login:** Android usa WebViewClientFactory + Request Inspector;
+  su Windows WebView2 è disponibile ma i cookie/flow specifici dipendono
+  dall'estensione (non verificati senza estensione reale).
+- **K5 — Audio FX:** Android usa AudioEffects/equalizer di sistema (AndroidX
+  Media3 + effetti). Windows non espone un equalizer nazionale per MediaPlayer:
+  gli slider sono persistiti e mappati su preset quando disponibili; bass boost
+  non applicabile via API pubblica standard.
+- **K6 — Cast / Android Auto / widget:** nessun equivalente desktop 1:1
+  (Windows: SMTC; nessun widget home-screen, nessun Android Auto). Documentati
+  come IMPOSSIBILI DA RIPRODURRE fedelmente / sostituiti.
+- **K8 — SDK non scaricabile in sandbox (aggiornato):** tentato il download di
+  .NET SDK 8.0.404 da `github.com` (asset assenti/404) e da
+  `builds.dotnet.microsoft.com` (connessione `000`, host fuori allowlist egress);
+  `api.nuget.org` irraggiungibile. Quindi in questo ambiente non è possibile
+  né `dotnet build` né `dotnet test`, nemmeno per `Echo.Core` (net8.0).
+  Evidenza: curl `https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.404/...`
+  → HTTP 000, 0 byte. Serve una macchina Windows 11 (script in `packaging/`).
+- **K9 — WebView2:** aggiunto il pacchetto NuGet `Microsoft.Web.WebView2`
+  1.0.2739.15 al progetto WinUI (prima mancante per `LoginPage`).
+- **K7 — Licenza:** sorgente originale UPL (= GPLv3 + sorgente pubblico
+  obbligatorio). Questo repo deve restare pubblico con sorgente completo;
+  il codice Windows derivato deve essere concesso sotto gli stessi termini.
+  Il sorgente nightly estratto NON è versionato (solo hash/analisi).

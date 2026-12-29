@@ -1,0 +1,62 @@
+<Page
+    x:Class="Echo.Windows.Views.PlaylistEditPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24">
+        <ScrollViewer>
+            <StackPanel Spacing="12">
+                <TextBlock Text="Edit playlist" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Playlist title" />
+                    <Button Grid.Column="1" Content="Save title" Margin="8,0,0,0" Command="{Binding SaveTitleCommand}" />
+                </Grid>
+                <ListView x:Name="TracksList" ItemsSource="{Binding Tracks}" SelectionMode="None" Background="Transparent">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="▲" Tag="{Binding}" Click="Up_Click" Margin="4,0" />
+                                <Button Grid.Column="2" Content="▼" Tag="{Binding}" Click="Down_Click" Margin="4,0" />
+                                <Button Grid.Column="3" Content="Remove" Tag="{Binding}" Click="Remove_Click" Margin="4,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock Text="Add tracks" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search local tracks…" />
+                    <Button Grid.Column="1" Content="Search" Margin="8,0,0,0" Command="{Binding SearchCommand}" />
+                </Grid>
+                <ListView ItemsSource="{Binding SearchResults}" SelectionMode="None" Background="Transparent">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Add" Tag="{Binding}" Click="Add_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

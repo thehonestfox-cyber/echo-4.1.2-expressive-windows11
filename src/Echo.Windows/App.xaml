@@ -1,0 +1,17 @@
+<Application
+    x:Class="Echo.Windows.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- F41: BigCover size is switched in code (96 <-> 128) via SettingsService.BigCover -->
+            <Style x:Key="CoverItemStyle" TargetType="GridViewItem">
+                <Setter Property="Margin" Value="4" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

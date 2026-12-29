@@ -1,0 +1,22 @@
+# Original binaries / downloaded material (kept locally, hashes in docs/MATERIALS_MANIFEST.md)
+original-materials/*.apk
+original-materials/*.zip
+google_drive/
+analysis/nightly-src/
+.venv/
+# .NET / WinUI build output
+bin/
+obj/
+out/
+artifacts/
+*.msix
+publish/
+installer/
+*.appxupload
+# IDE / OS
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

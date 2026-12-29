@@ -1,0 +1,112 @@
+using Echo.Core.Clients;
+using Echo.Core.Extensions;
+using Echo.Core.Models;
+using Echo.Core.Services;
+using Echo.Windows.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+
+namespace Echo.Windows;
+
+/// <summary>F28 theme bootstrap + DI (mirror of di/DI.kt + App.kt Koin graph).</summary>
+public partial class App : Application
+{
+    public static IServiceProvider Services { get; private set; } = null!;
+    public static MainWindow? MainWindowInstance { get; private set; }
+
+    public App()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        var settings = new SettingsService();
+        var unified = new UnifiedExtensionClient();
+        var offline = new OfflineExtensionClient(settings)
+        {
+            AudioFolders = new[]
+            {
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music"),
+            },
+        };
+        var itunes = new ItunesPreviewExtension();
+        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes });
+
+        var extensions = new ExtensionManager();
+        extensions.Discover();
+
+        var downloads = new DownloadService();
+        var player = new PlayerService(new QueueStateStore());
+        player.KeepQueueEnabled = () => settings.KeepQueue;
+
+        // Download pipeline hooks (F13): unified registration + offline stream resolution.
+        downloads.OnSavedToUnified = (track, path) =>
+            unified.RegisterDownload((Track)track.WithExtension(track.ExtensionId.Length > 0 ? track.ExtensionId : "offline"), path);
+        downloads.MediaResolver = track =>
+            offline.LoadStreamableMedia(track.Streamables.FirstOrDefault()
+                ?? throw ClientException.NotSupported("Download (track has no streamable)"));
+
+        // Playback stream resolution (F06): owner extension by extras.extension_id,
+        // otherwise local file path (Offline), otherwise first music extension.
+        player.StreamResolver = async track =>
+        {
+            var allExtensions = new IMusicExtensionClient[] { offline, itunes };
+            if (!string.IsNullOrEmpty(track.ExtensionId) && track.ExtensionId != "unified")
+            {
+                var owner = allExtensions.FirstOrDefault(e => e.Metadata.Id == track.ExtensionId);
+                if (owner is not null)
+                {
+                    var owned = track.Streamables.FirstOrDefault()
+                        ?? new Streamable(track.Id, 0, StreamableMediaType.Server);
+                    try { return await owner.LoadStreamableMedia(owned); }
+                    catch (EchoException) { /* fall through to generic resolution */ }
+                }
+            }
+            if (File.Exists(track.Id))
+                return await offline.LoadStreamableMedia(new Streamable(track.Id, 0, StreamableMediaType.Server));
+            var streamable = track.Streamables.FirstOrDefault()
+                ?? throw ClientException.NotSupported("Track has no streamable media");
+            foreach (var ext in allExtensions)
+            {
+                try { return await ext.LoadStreamableMedia(streamable); }
+                catch (EchoException) { /* try next extension */ }
+            }
+            throw ClientException.NotSupported("No extension can resolve this track");
+        };
+        player.TrackChangedHook = track => track is null
+            ? Task.CompletedTask
+            : unified.OnTrackChanged(track);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(settings);
+        services.AddSingleton(unified);
+        services.AddSingleton(offline);
+        services.AddSingleton(itunes);
+        services.AddSingleton(extensions);
+        services.AddSingleton(downloads);
+        services.AddSingleton(player);
+        services.AddTransient<ViewModels.PlayerViewModel>();
+        services.AddTransient<ViewModels.HomeViewModel>();
+        services.AddTransient<ViewModels.SearchViewModel>();
+        services.AddTransient<ViewModels.LibraryViewModel>();
+        services.AddTransient<ViewModels.MediaDetailsViewModel>();
+        services.AddTransient<ViewModels.DownloadsViewModel>();
+        services.AddTransient<ViewModels.ExtensionsViewModel>();
+        services.AddTransient<ViewModels.SettingsViewModel>();
+        services.AddTransient<ViewModels.MainViewModel>();
+        Services = services.BuildServiceProvider();
+
+        // F28: light/dark/system from settings (Android THEME_KEY)
+        if (settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
+        else if (settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
+        // "system": leave Application default (follows OS)
+
+        var window = new MainWindow();
+        MainWindowInstance = window;
+        window.Activate();
+    }
+
+    public static T Get<T>() where T : notnull => Services.GetRequiredService<T>();
+}

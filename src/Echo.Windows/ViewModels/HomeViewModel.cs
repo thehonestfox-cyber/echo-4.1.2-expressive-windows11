@@ -1,0 +1,93 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Echo.Core.Clients;
+using Echo.Core.Extensions;
+using Echo.Core.Models;
+using Echo.Core.Services;
+using Echo.Windows.Services;
+
+namespace Echo.Windows.ViewModels;
+
+/// <summary>F01/F37 — Home feed (shelves + tabs + sort), mirrors FeedViewModel.</summary>
+public sealed partial class HomeViewModel : ObservableObject
+{
+    private readonly UnifiedExtensionClient _unified;
+    private readonly PlayerService _player;
+
+    public HomeViewModel(UnifiedExtensionClient unified, PlayerService player)
+    {
+        _unified = unified;
+        _player = player;
+    }
+
+    [ObservableProperty] private bool _isLoading;
+    [ObservableProperty] private string _errorText = "";
+    [ObservableProperty] private Tab? _selectedTab;
+
+    public ObservableCollection<Shelf> Shelves { get; } = new();
+    public ObservableCollection<Tab> Tabs { get; } = new();
+    public ObservableCollection<string> SortOptions { get; } = new() { "Default", "Title A-Z", "Title Z-A" };
+    [ObservableProperty] private string _selectedSort = "Default";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        ErrorText = "";
+        try
+        {
+            var feed = await _unified.LoadHomeFeed();
+            Tabs.Clear();
+            foreach (var t in feed.NotSortTabs) Tabs.Add(t);
+            SelectedTab = Tabs.FirstOrDefault();
+            await LoadTabAsync(feed, SelectedTab);
+        }
+        catch (Exception ex) { ErrorText = ex.Message; }
+        finally { IsLoading = false; }
+    }
+
+    private async Task LoadTabAsync(Feed<Shelf> feed, Tab? tab)
+    {
+        Shelves.Clear();
+        var data = await feed.GetPagedData(tab);
+        var shelves = await data.PagedData.LoadAll();
+        foreach (var shelf in ApplySort(shelves)) Shelves.Add(shelf);
+    }
+
+    private IEnumerable<Shelf> ApplySort(IEnumerable<Shelf> shelves) => SelectedSort switch
+    {
+        "Title A-Z" => shelves.Select(s => s with
+        {
+            Items = s.Items?.OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase).ToList(),
+            Tracks = s.Tracks?.OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList(),
+        }),
+        "Title Z-A" => shelves.Select(s => s with
+        {
+            Items = s.Items?.OrderByDescending(i => i.Title, StringComparer.OrdinalIgnoreCase).ToList(),
+            Tracks = s.Tracks?.OrderByDescending(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList(),
+        }),
+        _ => shelves,
+    };
+
+    partial void OnSelectedSortChanged(string value) => _ = LoadAsync();
+
+    [RelayCommand]
+    private async Task PlayTrack(Track? track)
+    {
+        if (track is null) return;
+        var queue = Shelves.SelectMany(s => s.Tracks ?? Array.Empty<Track>()).Distinct().ToList();
+        if (queue.Count == 0) queue = new[] { track };
+        int idx = Math.Max(0, queue.IndexOf(track));
+        await _player.PlayTracksAsync(queue, idx);
+    }
+
+    [RelayCommand]
+    private async Task PlayShelf(string? title)
+    {
+        var shelf = Shelves.FirstOrDefault(s => s.Title == title);
+        var tracks = shelf?.Tracks?.ToList()
+            ?? shelf?.Items?.OfType<Track>().ToList();
+        if (tracks is { Count: > 0 }) await _player.PlayTracksAsync(tracks, 0);
+    }
+}
