@@ -156,6 +156,32 @@ jobs:
             if ($count -ge 40) { break }
           }
           Write-Host "Parsed $count build error annotations from: $($logsToParse -join ', ')"
+          # XamlCompiler (WinAppSDK) reports errors without file(line) format:
+          # emit raw log excerpts around XamlCompiler / MCxxxx lines as annotations.
+          $excerptCount = 0
+          foreach ($log in $logsToParse) {
+            $allLines = Get-Content $log
+            for ($i = 0; $i -lt $allLines.Count; $i++) {
+              $line = $allLines[$i]
+              if ($line -match 'XamlCompiler' -or $line -match ': error MC[0-9]+' -or $line -match 'warning MC[0-9]+') {
+                $ctx = ($allLines[$i..([Math]::Min($i + 4, $allLines.Count - 1))] -join ' | ')
+                if ($ctx.Length -gt 900) { $ctx = $ctx.Substring(0, 900) }
+                $ctx = $ctx -replace '[\r\n]+', ' '
+                Write-Host "::error title=XamlCompiler/log excerpt ($log line $($i + 1))::$ctx"
+                $excerptCount++
+                if ($excerptCount -ge 25) { break }
+              }
+            }
+            if ($excerptCount -ge 25) { break }
+          }
+          Write-Host "Emitted $excerptCount log excerpt annotations"
+          # Last: tail of the windows build log (usually contains the real cause)
+          if (Test-Path "logs\build-windows.log") {
+            $tail = Get-Content "logs\build-windows.log" -Tail 25
+            $tailText = ($tail -join ' | ') -replace '[\r\n]+', ' '
+            if ($tailText.Length -gt 900) { $tailText = $tailText.Substring(0, 900) }
+            Write-Host "::error title=build-windows.log tail::$tailText"
+          }
 
       - name: Stage Echo-Windows-Release folder
         shell: pwsh
