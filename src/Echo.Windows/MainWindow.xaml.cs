@@ -70,9 +70,7 @@ public sealed partial class MainWindow : Window
         {
             "search" => typeof(SearchPage),
             "library" => typeof(LibraryPage),
-            "downloads" => typeof(DownloadsPage),
             "extensions" => typeof(ExtensionsPage),
-            "player" => typeof(PlayerPage),
             "settings" => typeof(SettingsPage),
             _ => typeof(HomePage),
         };

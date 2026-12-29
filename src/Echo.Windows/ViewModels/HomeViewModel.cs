@@ -14,6 +14,8 @@ public sealed partial class HomeViewModel : ObservableObject
 {
     private readonly UnifiedExtensionClient _unified;
     private readonly PlayerService _player;
+    private Feed<Shelf>? _feed;
+    private bool _suppressTabLoad;
 
     public HomeViewModel(UnifiedExtensionClient unified, PlayerService player)
     {
@@ -22,6 +24,9 @@ public sealed partial class HomeViewModel : ObservableObject
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SelectedSort)) _ = LoadAsync();
+            else if (e.PropertyName == nameof(SelectedTab) && !_suppressTabLoad
+                && _feed is not null && SelectedTab is not null)
+                _ = LoadTabSafeAsync();
         };
     }
 
@@ -41,11 +46,13 @@ public sealed partial class HomeViewModel : ObservableObject
         ErrorText = "";
         try
         {
-            var feed = await _unified.LoadHomeFeed();
+            _feed = await _unified.LoadHomeFeed();
             Tabs.Clear();
-            foreach (var t in feed.NotSortTabs) Tabs.Add(t);
+            foreach (var t in _feed.NotSortTabs) Tabs.Add(t);
+            _suppressTabLoad = true;
             SelectedTab = Tabs.FirstOrDefault();
-            await LoadTabAsync(feed, SelectedTab);
+            _suppressTabLoad = false;
+            await LoadTabSafeAsync();
         }
         catch (Exception ex) { ErrorText = ex.Message; }
         finally { IsLoading = false; }
@@ -57,6 +64,13 @@ public sealed partial class HomeViewModel : ObservableObject
         var data = await feed.GetPagedData(tab);
         var shelves = await data.PagedData.LoadAll();
         foreach (var shelf in ApplySort(shelves)) Shelves.Add(shelf);
+    }
+
+    private async Task LoadTabSafeAsync()
+    {
+        if (_feed is null) return;
+        try { await LoadTabAsync(_feed, SelectedTab); }
+        catch (Exception ex) { ErrorText = ex.Message; }
     }
 
     private IEnumerable<Shelf> ApplySort(IEnumerable<Shelf> shelves) => SelectedSort switch

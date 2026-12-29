@@ -101,3 +101,9 @@
 ## 2026-12-29 — Spotify cookie: token via desktop device-flow (K15)
 
 - Su macchina reale lo scambio `get_access_token` con `sp_dc` viene rifiutato (TOTP): aggiunti entrambi gli endpoint web con header completi e, come fallback, minting token via device-flow desktop usando la sessione `sp_dc` salvata. Errori espliciti in pagina (`LastTokenError`).
+## 2026-12-29 — Playback/Librerie/Home robusti + navigazione semplificata (K16)
+
+- Home: un provider che risponde HTML non rompe più tutta la pagina (shelf di errore per-provider).
+- Playback: eccezioni non-Echo dei provider non bloccano più la risoluzione (fall-through con ultimo errore riportato); errore visibile nel mini-player.
+- Libreria: tab dei provider incluse (Spotify: playlist/libreria) accanto a quelle locali; il cambio tab ricarica davvero il contenuto.
+- Nav: rimossi Downloads e Now Playing; Extensions spostata in basso (footer) al posto del doppione Impostazioni.

@@ -560,3 +560,86 @@ public class SpotifyDeviceFlowTests
         Assert.False(SpotifyDeviceFlow.ParsePairResolve(null));
     }
 }
+
+public class UnifiedRobustnessTests
+{
+    private sealed class BrokenExtension : Echo.Core.Clients.IMusicExtensionClient
+    {
+        public ExtensionMetadata Metadata { get; } = new() { Id = "broken", Name = "Broken", Type = ExtensionType.Music, ClassName = "Fake.Broken", Path = "builtin://broken", Version = "test-1" };
+        public bool SupportsHomeFeed => true;
+        public bool SupportsLibraryFeed => true;
+        public Task<Feed<Shelf>> LoadHomeFeed() =>
+            Task.FromException<Feed<Shelf>>(new System.Text.Json.JsonException("'<' is an invalid start of a value"));
+        public Task<LoadedStreamable> LoadStreamableMedia(Streamable s) =>
+            Task.FromException<LoadedStreamable>(new InvalidOperationException("provider exploded"));
+    }
+
+    private sealed class LibraryProviderExtension : Echo.Core.Clients.IMusicExtensionClient
+    {
+        public ExtensionMetadata Metadata { get; } = new() { Id = "fakeprov", Name = "FakeProv", Type = ExtensionType.Music, ClassName = "Fake.Lib", Path = "builtin://fakelib", Version = "test-1" };
+        public bool SupportsLibraryFeed => true;
+        public bool SupportsHomeFeed => true;
+
+        public Task<Feed<Shelf>> LoadHomeFeed() => Task.FromResult(new Feed<Shelf>(
+            new[] { new Tab("home", "Home") },
+            _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
+                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Prov songs", new[] { ProvTrack }) }))));
+
+        public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
+            new[] { new Tab("playlists", "Playlists") },
+            _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
+                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Your playlists", new[] { ProvTrack }) }))));
+
+        public Task<LoadedStreamable> LoadStreamableMedia(Streamable s) =>
+            Task.FromResult(new LoadedStreamable(StreamableMediaType.Server,
+                new[] { new StreamableSource("https://audio.example/ok.mp3") }));
+
+        public static readonly Track ProvTrack = new()
+        {
+            Id = "fakeprov:track:1",
+            Title = "Prov Song",
+            Streamables = new List<Streamable> { new("fakeprov:track:1", 0, StreamableMediaType.Server) },
+            Extras = new Dictionary<string, string> { ["extension_id"] = "fakeprov" },
+        };
+    }
+
+    private static UnifiedExtensionClient MakeUnified()
+    {
+        var unified = new UnifiedExtensionClient();
+        unified.SetMusicExtensions(new Echo.Core.Clients.IMusicExtensionClient[]
+            { new BrokenExtension(), new LibraryProviderExtension() });
+        return unified;
+    }
+
+    [Fact]
+    public async Task HomeFeed_ProviderJsonFailure_DegradesToErrorShelf()
+    {
+        using var unified = MakeUnified();
+        var feed = await unified.LoadHomeFeed();
+        var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
+        var shelves = await data.PagedData.LoadAll();
+        Assert.Contains(shelves, s => s.Kind == ShelfKind.Error && (s.Message ?? "").Contains("Broken"));
+        Assert.Contains(shelves, s => s.Title == "Prov songs");
+    }
+
+    [Fact]
+    public async Task LibraryFeed_IncludesProviderTabsWithPrefix()
+    {
+        using var unified = MakeUnified();
+        var feed = await unified.LoadLibraryFeed();
+        var tab = Assert.Single(feed.Tabs, t => t.Id == "fakeprov:playlists");
+        Assert.Equal("FakeProv: Playlists", tab.Title);
+        var data = await feed.GetPagedData(tab);
+        var shelves = await data.PagedData.LoadAll();
+        Assert.Contains(shelves, s => s.Tracks is { Count: 1 });
+    }
+
+    [Fact]
+    public async Task LoadStreamableMedia_NonEchoFailure_FallsThroughToNextProvider()
+    {
+        using var unified = MakeUnified();
+        var loaded = await unified.LoadStreamableMedia(
+            new Streamable("fakeprov:track:1", 0, StreamableMediaType.Server));
+        Assert.Equal("https://audio.example/ok.mp3", Assert.Single(loaded.Sources).Url);
+    }
+}

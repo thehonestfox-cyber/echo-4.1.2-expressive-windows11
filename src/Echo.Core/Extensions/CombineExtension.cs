@@ -190,13 +190,13 @@ public sealed class CombineExtension : IMusicExtensionClient
         {
             if (!IsForProvider(provider, streamable.Id)) continue;
             try { return await provider.LoadStreamableMedia(streamable); }
-            catch (EchoException) { /* try next / metadata path below */ }
+            catch (Exception) { /* try next / metadata path below */ }
         }
 
         // Metadata path: streamable.Id is the metadata track's Id.
         Track metadataTrack;
         try { metadataTrack = await _metadata.LoadTrack(streamable.Id); }
-        catch (EchoException ex)
+        catch (Exception ex)
         {
             throw new EchoException($"Combine: cannot load metadata track '{streamable.Id}': {ex.Message}");
         }
@@ -215,7 +215,7 @@ public sealed class CombineExtension : IMusicExtensionClient
                 sources.AddRange(loaded.Sources);
                 if (_firstAvailable && sources.Count > 0) break;
             }
-            catch (EchoException) { /* provider matched nothing playable: try next */ }
+            catch (Exception) { /* provider matched nothing playable: try next */ }
         }
 
         if (sources.Count == 0)
@@ -249,7 +249,7 @@ public sealed class CombineExtension : IMusicExtensionClient
                 if (loaded.Streamables.Count > 0) return loaded;
             }
         }
-        catch (EchoException) { /* fall through to search feed */ }
+        catch (Exception) { /* fall through to search feed */ }
 
         try
         {
@@ -267,7 +267,7 @@ public sealed class CombineExtension : IMusicExtensionClient
                 .Select(x => x.track)
                 .FirstOrDefault();
         }
-        catch (EchoException) { return null; }
+        catch (Exception) { return null; }
     }
 
     private static int ScoreTitle(string candidateTitle, string normalizedMetaTitle)

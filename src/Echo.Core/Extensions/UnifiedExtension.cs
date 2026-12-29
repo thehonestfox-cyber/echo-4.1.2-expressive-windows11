@@ -232,8 +232,11 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                             if (seen.Add(key)) shelves.Add(shelf);
                         }
                     }
-                    catch (EchoException ex)
+                    catch (Exception ex)
                     {
+                        // Providers may fail with non-Echo errors too (e.g.
+                        // JsonException on an HTML block page): degrade to
+                        // an error shelf instead of blanking the whole home.
                         shelves.Add(Shelf.Error($"{ext.Metadata.Name}: {ex.Message}"));
                     }
                 }
@@ -255,20 +258,56 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                 foreach (var item in await ext.LoadQuickSearch(query))
                     if (seen.Add(item.Id + "|" + item.Title)) results.Add(item);
             }
-            catch (EchoException) { /* per-provider failures are non-fatal */ }
+            catch (Exception) { /* per-provider failures are non-fatal */ }
         }
         return results;
     }
 
-    public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
-        new[]
+    public async Task<Feed<Shelf>> LoadLibraryFeed()
+    {
+        var tabs = new List<Tab>
         {
-            new Tab("liked", "Liked songs"), new Tab("saved", "Saved"), new Tab("playlists", "Playlists"),
-            new Tab("history", "History"), new Tab("downloads", "Downloads"),
-        },
-        async tab => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
+            new("liked", "Liked songs"), new("saved", "Saved"), new("playlists", "Playlists"),
+            new("history", "History"), new("downloads", "Downloads"),
+        };
+        // Provider library tabs (e.g. Spotify "Your playlists"/"Liked songs"):
+        // prefixed "<extId>:<tabId>" so the local Unified tabs keep working.
+        foreach (var ext in _musicExtensions.Where(e => e.Metadata.Id != UnifiedId && e.SupportsLibraryFeed))
         {
-            var tracks = tab?.Id switch
+            try
+            {
+                var providerFeed = await ext.LoadLibraryFeed();
+                foreach (var t in providerFeed.Tabs)
+                    tabs.Add(new Tab($"{ext.Metadata.Id}:{t.Id}", $"{ext.Metadata.Name}: {t.Title}"));
+            }
+            catch (Exception) { /* provider library unavailable: local tabs still work */ }
+        }
+        return new Feed<Shelf>(tabs, async tab => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
+        {
+            var tabId = tab?.Id ?? "liked";
+            var colon = tabId.IndexOf(':');
+            if (colon > 0)
+            {
+                var extId = tabId[..colon];
+                var innerId = tabId[(colon + 1)..];
+                var ext = _musicExtensions.FirstOrDefault(e => e.Metadata.Id == extId);
+                if (ext is not null)
+                {
+                    try
+                    {
+                        var providerFeed = await ext.LoadLibraryFeed();
+                        var innerTab = providerFeed.Tabs.FirstOrDefault(t => t.Id == innerId)
+                            ?? providerFeed.Tabs.FirstOrDefault();
+                        var data = await providerFeed.GetPagedData(innerTab);
+                        return await data.PagedData.LoadAll();
+                    }
+                    catch (Exception ex)
+                    {
+                        return (IReadOnlyList<Shelf>)new[] { Shelf.Error($"{ext.Metadata.Name}: {ex.Message}") };
+                    }
+                }
+            }
+            var tracks = tabId switch
             {
                 "liked" => await GetFlaggedTracks("liked"),
                 "saved" => await GetFlaggedTracks("saved"),
@@ -276,10 +315,11 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                 "downloads" => await GetDownloads(),
                 _ => Array.Empty<Track>(),
             };
-            if (tab?.Id == "playlists")
+            if (tabId == "playlists")
                 return (IReadOnlyList<Shelf>)new[] { Shelf.Media("Playlists", (await ListEditablePlaylists()).Cast<EchoMediaItem>()) };
             return new[] { Shelf.ListsOfTracks(tab?.Title ?? "Songs", tracks) };
-        }))));
+        })));
+    }
 
     private Feed<Shelf> LocalHomeFeed() => new(
         new[] { new Tab("home", "Home") },
@@ -350,7 +390,7 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                 var feed = await ext.LoadSearchFeed(query);
                 return await feed.GetPagedData(feed.Tabs.FirstOrDefault());
             }
-            catch (EchoException ex)
+            catch (Exception ex)
             {
                 return new FeedData<Shelf>(new PagedData<Shelf>.Single(
                     () => Task.FromResult<IReadOnlyList<Shelf>>(new[] { Shelf.Error(ex.Message) })));
@@ -372,12 +412,18 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
     /// <summary>Delegates stream resolution to music extensions in order (F06).</summary>
     public async Task<LoadedStreamable> LoadStreamableMedia(Streamable s)
     {
+        string? lastError = null;
         foreach (var ext in _musicExtensions.Where(e => e.Metadata.Id != UnifiedId))
         {
             try { return await ext.LoadStreamableMedia(s); }
-            catch (EchoException) { /* try next extension */ }
+            catch (Exception ex)
+            {
+                lastError = $"{ext.Metadata.Name}: {ex.Message}";
+                /* try next extension */
+            }
         }
-        throw ClientException.NotSupported("No extension can resolve this streamable");
+        throw ClientException.NotSupported("No extension can resolve this streamable"
+            + (lastError is null ? "" : $" (last error: {lastError})"));
     }
     public async Task<Album> LoadAlbum(string id)
     {

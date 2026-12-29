@@ -175,6 +175,9 @@ public sealed class SpotifyMetadataExtension : IMusicExtensionClient
         var body = await resp.Content.ReadAsStringAsync();
         if (!resp.IsSuccessStatusCode)
             throw new EchoException($"Spotify API error {(int)resp.StatusCode} for {url}");
+        if (!body.TrimStart().StartsWith('{'))
+            throw new EchoException(
+                $"Spotify returned a non-JSON response (HTTP {(int)resp.StatusCode}) — the session may be blocked or expired; reconnect on the Extensions page");
         return body;
     }
 

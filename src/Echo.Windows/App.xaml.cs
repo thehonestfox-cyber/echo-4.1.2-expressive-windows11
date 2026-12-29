@@ -97,19 +97,25 @@ public partial class App : Application
                     var owned = track.Streamables.FirstOrDefault()
                         ?? new Streamable(track.Id, 0, StreamableMediaType.Server);
                     try { return await owner.LoadStreamableMedia(owned); }
-                    catch (EchoException) { /* fall through to generic resolution */ }
+                    catch (Exception) { /* fall through to generic resolution */ }
                 }
             }
             if (File.Exists(track.Id))
                 return await offline.LoadStreamableMedia(new Streamable(track.Id, 0, StreamableMediaType.Server));
             var streamable = track.Streamables.FirstOrDefault()
                 ?? throw ClientException.NotSupported("Track has no streamable media");
+            string? lastError = null;
             foreach (var ext in allExtensions)
             {
                 try { return await ext.LoadStreamableMedia(streamable); }
-                catch (EchoException) { /* try next extension */ }
+                catch (Exception ex)
+                {
+                    lastError = $"{ext.Metadata.Name}: {ex.Message}";
+                    /* try next extension */
+                }
             }
-            throw ClientException.NotSupported("No extension can resolve this track");
+            throw ClientException.NotSupported("No extension can resolve this track"
+                + (lastError is null ? "" : $" (last error: {lastError})"));
         };
         player.TrackChangedHook = track => track is null
             ? Task.CompletedTask

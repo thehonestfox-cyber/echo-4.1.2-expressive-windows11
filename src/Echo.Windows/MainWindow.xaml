@@ -23,7 +23,7 @@
                        Style="{ThemeResource BodyStrongTextBlockStyle}" />
         </Grid>
 
-        <NavigationView x:Name="NavView" Grid.Row="1" IsBackButtonVisible="Collapsed"
+        <NavigationView x:Name="NavView" Grid.Row="1" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
                         SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Home" Tag="home">
@@ -35,17 +35,12 @@
                 <NavigationViewItem Content="Library" Tag="library">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Downloads" Tag="downloads">
-                    <NavigationViewItem.Icon><SymbolIcon Symbol="Download" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
+                <!-- Downloads/Now Playing removed from nav (user request); mini-player stays. -->
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Extensions" Tag="extensions">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Now Playing" Tag="player">
-                    <NavigationViewItem.Icon><SymbolIcon Symbol="Play" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-            <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Settings" Tag="settings">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
@@ -68,6 +63,7 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding PlayerVm.Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding PlayerVm.Artist}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding PlayerVm.ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextTrimming="CharacterEllipsis" FontSize="11" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding PlayerVm.PositionText}" VerticalAlignment="Center" Margin="8,0" Opacity="0.7" />
                 <Button Grid.Column="2" Command="{Binding PlayerVm.PreviousCommand}" Margin="4,0" ToolTipService.ToolTip="Previous"><FontIcon Glyph="&#xE892;" /></Button>

@@ -30,7 +30,7 @@
                                                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Subtitle}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Content="▶" ToolTipService.ToolTip="Play" Click="PlayButton_Click" />
+                                                <Button Grid.Column="1" ToolTipService.ToolTip="Play" Click="PlayButton_Click"><FontIcon Glyph="&#xE768;" FontSize="12" /></Button>
                                             </Grid>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>

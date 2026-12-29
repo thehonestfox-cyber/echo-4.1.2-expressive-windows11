@@ -21,12 +21,17 @@ public sealed partial class PlayerViewModel : ObservableObject
         _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         _player.CurrentTrackChanged += track => Run(() =>
         {
+            ErrorText = "";
             CurrentTrack = track;
             QueueItems.Clear();
             foreach (var t in _player.Queue.Queue) QueueItems.Add(t);
             _ = LoadLyricsAsync();
         });
-        _player.PlayStateChanged += playing => Run(() => IsPlaying = playing);
+        _player.PlayStateChanged += playing => Run(() =>
+        {
+            IsPlaying = playing;
+            if (playing) ErrorText = "";
+        });
         _player.PositionChanged += pos => Run(() => { PositionText = Format(pos); PositionSeconds = pos.TotalSeconds; });
         _player.ErrorOccurred += msg => Run(() => ErrorText = msg);
         PropertyChanged += (_, e) =>

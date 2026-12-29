@@ -12,11 +12,19 @@ public sealed partial class LibraryViewModel : ObservableObject
 {
     private readonly UnifiedExtensionClient _unified;
     private readonly PlayerService _player;
+    private Feed<Shelf>? _feed;
+    private bool _suppressTabLoad;
 
     public LibraryViewModel(UnifiedExtensionClient unified, PlayerService player)
     {
         _unified = unified;
         _player = player;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SelectedTab) && !_suppressTabLoad
+                && _feed is not null && SelectedTab is not null)
+                _ = LoadTabSafeAsync();
+        };
     }
 
     [ObservableProperty] private bool _isLoading;
@@ -34,11 +42,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         ErrorText = "";
         try
         {
-            var feed = await _unified.LoadLibraryFeed();
+            _feed = await _unified.LoadLibraryFeed();
             Tabs.Clear();
-            foreach (var t in feed.Tabs) Tabs.Add(t);
+            foreach (var t in _feed.Tabs) Tabs.Add(t);
+            _suppressTabLoad = true;
             SelectedTab = Tabs.FirstOrDefault();
-            await LoadTabAsync(feed, SelectedTab);
+            _suppressTabLoad = false;
+            await LoadTabSafeAsync();
         }
         catch (Exception ex) { ErrorText = ex.Message; }
         finally { IsLoading = false; }
@@ -49,6 +59,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         Shelves.Clear();
         var data = await feed.GetPagedData(tab);
         foreach (var shelf in await data.PagedData.LoadAll()) Shelves.Add(shelf);
+    }
+
+    private async Task LoadTabSafeAsync()
+    {
+        if (_feed is null) return;
+        try { await LoadTabAsync(_feed, SelectedTab); }
+        catch (Exception ex) { ErrorText = ex.Message; }
     }
 
     /// <summary>F25: creates a Unified playlist (dialog in LibraryPage).</summary>
