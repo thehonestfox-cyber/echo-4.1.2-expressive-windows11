@@ -263,51 +263,15 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         return results;
     }
 
-    public async Task<Feed<Shelf>> LoadLibraryFeed()
-    {
-        var tabs = new List<Tab>
+    public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
+        new[]
         {
-            new("liked", "Liked songs"), new("saved", "Saved"), new("playlists", "Playlists"),
-            new("history", "History"), new("downloads", "Downloads"),
-        };
-        // Provider library tabs (e.g. Spotify "Your playlists"/"Liked songs"):
-        // prefixed "<extId>:<tabId>" so the local Unified tabs keep working.
-        foreach (var ext in _musicExtensions.Where(e => e.Metadata.Id != UnifiedId && e.SupportsLibraryFeed))
+            new Tab("liked", "Liked songs"), new Tab("saved", "Saved"), new Tab("playlists", "Playlists"),
+            new Tab("history", "History"), new Tab("downloads", "Downloads"),
+        },
+        async tab => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
         {
-            try
-            {
-                var providerFeed = await ext.LoadLibraryFeed();
-                foreach (var t in providerFeed.Tabs)
-                    tabs.Add(new Tab($"{ext.Metadata.Id}:{t.Id}", $"{ext.Metadata.Name}: {t.Title}"));
-            }
-            catch (Exception) { /* provider library unavailable: local tabs still work */ }
-        }
-        return new Feed<Shelf>(tabs, async tab => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
-        {
-            var tabId = tab?.Id ?? "liked";
-            var colon = tabId.IndexOf(':');
-            if (colon > 0)
-            {
-                var extId = tabId[..colon];
-                var innerId = tabId[(colon + 1)..];
-                var ext = _musicExtensions.FirstOrDefault(e => e.Metadata.Id == extId);
-                if (ext is not null)
-                {
-                    try
-                    {
-                        var providerFeed = await ext.LoadLibraryFeed();
-                        var innerTab = providerFeed.Tabs.FirstOrDefault(t => t.Id == innerId)
-                            ?? providerFeed.Tabs.FirstOrDefault();
-                        var data = await providerFeed.GetPagedData(innerTab);
-                        return await data.PagedData.LoadAll();
-                    }
-                    catch (Exception ex)
-                    {
-                        return (IReadOnlyList<Shelf>)new[] { Shelf.Error($"{ext.Metadata.Name}: {ex.Message}") };
-                    }
-                }
-            }
-            var tracks = tabId switch
+            var tracks = tab?.Id switch
             {
                 "liked" => await GetFlaggedTracks("liked"),
                 "saved" => await GetFlaggedTracks("saved"),
@@ -315,11 +279,10 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
                 "downloads" => await GetDownloads(),
                 _ => Array.Empty<Track>(),
             };
-            if (tabId == "playlists")
+            if (tab?.Id == "playlists")
                 return (IReadOnlyList<Shelf>)new[] { Shelf.Media("Playlists", (await ListEditablePlaylists()).Cast<EchoMediaItem>()) };
             return new[] { Shelf.ListsOfTracks(tab?.Title ?? "Songs", tracks) };
-        })));
-    }
+        }))));
 
     private Feed<Shelf> LocalHomeFeed() => new(
         new[] { new Tab("home", "Home") },
@@ -621,25 +584,9 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         ListEditablePlaylists().ContinueWith(t =>
             t.Result.FirstOrDefault(p => p.Id == id) ?? throw new EchoException($"Playlist not found: {id}"));
 
-    public async Task<Feed<Track>> LoadPlaylistTracks(string id)
-    {
-        // Local Unified playlists have ids "playlist:{guid}" (sqlite-backed).
-        // Anything else (e.g. "spotify:playlist:...") belongs to a provider:
-        // delegate to it instead of reading the local DB (which is empty).
-        if (!id.StartsWith("playlist:", StringComparison.Ordinal))
-        {
-            var colon = id.IndexOf(':');
-            if (colon > 0)
-            {
-                var extId = id[..colon];
-                var ext = _musicExtensions.FirstOrDefault(e => e.Metadata.Id == extId);
-                if (ext is not null) return await ext.LoadPlaylistTracks(id);
-            }
-        }
-        return new Feed<Track>(
-            new[] { new Tab("tracks", "Tracks") },
-            _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(async () => await ReadPlaylistTracks(id)))));
-    }
+    public Task<Feed<Track>> LoadPlaylistTracks(string id) => Task.FromResult(new Feed<Track>(
+        new[] { new Tab("tracks", "Tracks") },
+        _ => Task.FromResult(new FeedData<Track>(new PagedData<Track>.Single(async () => await ReadPlaylistTracks(id))))));
 
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     public void Dispose() { _db.Dispose(); _gate.Dispose(); }

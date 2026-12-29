@@ -6,9 +6,9 @@
     <Page.Resources>
         <conv:BoolToPlayPauseConverter x:Key="PlayPauseConv" />
     </Page.Resources>
-    <Grid Padding="24">
+    <Grid Padding="24,24,0,24">
         <ScrollViewer>
-            <StackPanel Spacing="14" MaxWidth="900">
+            <StackPanel Spacing="14" MaxWidth="900" Padding="0,0,24,0">
                 <TextBlock Text="Now Playing" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock Text="{Binding CurrentTrack.Title}" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding CurrentTrack.Subtitle}" Opacity="0.75" />

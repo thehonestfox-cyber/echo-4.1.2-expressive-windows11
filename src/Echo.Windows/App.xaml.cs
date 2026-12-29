@@ -52,26 +52,10 @@ public partial class App : Application
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music"),
             },
         };
-        var itunes = new ItunesPreviewExtension();
-        var deezer = new DeezerPreviewExtension();
-        var radio = new RadioBrowserExtension();
-        var ytmusic = new YoutubeMusicExtension();
-        // Combine (native port of dutixlf/echo-combine-extension): Deezer
-        // metadata + YouTube Music audio streams.
-        var combine = new CombineExtension(deezer, new IMusicExtensionClient[] { ytmusic });
-        // Spotify: USER's own account metadata (playlists/library) via OAuth
-        // PKCE with their registered app client id; audio via Combine+YouTube
-        // Music (Deezer previews as fallback).
-        var spotifyAuth = new SpotifyAuthService(() => settings.SpotifyClientId);
-        var spotify = new SpotifyMetadataExtension(
-            () => spotifyAuth.GetAccessTokenAsync(), onLogout: () => spotifyAuth.Logout());
-        var combineSpotify = new CombineExtension(
-            spotify, new IMusicExtensionClient[] { ytmusic, deezer }, combineId: "combine-spotify");
-        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes, deezer, radio, ytmusic, combine, spotify, combineSpotify });
-
-        var extensions = new ExtensionManager();
-        extensions.Discover();
-        StartupDiagnostics.Trace("extensions discovered");
+        // All network providers + Extensions/Settings UIs removed per user
+        // request (2026-12-29): only the local Offline extension remains.
+        // To be rebuilt from scratch in a future iteration if requested.
+        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline });
 
         var downloads = new DownloadService();
         var player = new PlayerService(new QueueStateStore());
@@ -88,7 +72,7 @@ public partial class App : Application
         // otherwise local file path (Offline), otherwise first music extension.
         player.StreamResolver = async track =>
         {
-            var allExtensions = new IMusicExtensionClient[] { offline, itunes, deezer, radio, ytmusic, combine, spotify, combineSpotify };
+            var allExtensions = new IMusicExtensionClient[] { offline };
             if (!string.IsNullOrEmpty(track.ExtensionId) && track.ExtensionId != "unified")
             {
                 var owner = allExtensions.FirstOrDefault(e => e.Metadata.Id == track.ExtensionId);
@@ -125,25 +109,13 @@ public partial class App : Application
         services.AddSingleton(settings);
         services.AddSingleton(unified);
         services.AddSingleton(offline);
-        services.AddSingleton(itunes);
-        services.AddSingleton(deezer);
-        services.AddSingleton(radio);
-        services.AddSingleton(ytmusic);
-        services.AddSingleton<CombineExtension>(combine);
-        services.AddSingleton<CombineExtension>(combineSpotify);
-        services.AddSingleton(spotifyAuth);
-        services.AddSingleton(spotify);
-        services.AddSingleton(extensions);
         services.AddSingleton(downloads);
         services.AddSingleton(player);
         services.AddTransient<ViewModels.PlayerViewModel>();
         services.AddTransient<ViewModels.HomeViewModel>();
         services.AddTransient<ViewModels.SearchViewModel>();
-        services.AddTransient<ViewModels.LibraryViewModel>();
         services.AddTransient<ViewModels.MediaDetailsViewModel>();
         services.AddTransient<ViewModels.DownloadsViewModel>();
-        services.AddTransient<ViewModels.ExtensionsViewModel>();
-        services.AddTransient<ViewModels.SettingsViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();
         Services = services.BuildServiceProvider();
         StartupDiagnostics.Trace("DI ready");

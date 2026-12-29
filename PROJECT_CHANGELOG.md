@@ -135,3 +135,8 @@
 ## 2026-12-29 — Tab Libreria: NavigationView ufficiale PaneDisplayMode=Top
 
 - Sostituite le tab custom (ghost buttons) con il campione ufficiale WinUI 3 fornito dall'utente: `NavigationView` con `PaneDisplayMode="Top"`, item generati da codice dalle tab del ViewModel, selezione sincronizzata a due vie. L'indicatore della voce attiva è la lineetta accent orizzontale nativa del controllo.
+## 2026-12-29 — Rimozione completa estensioni/impostazioni/provider (K18)
+
+- Cancellati da app e codice: pagine Estensioni e Impostazioni, provider Spotify/Deezer/iTunes/Radio/YouTube Music/Combine, servizio auth Spotify, ExtensionManager, tab Libreria (pagina ridotta a placeholder).
+- Resta il solo player locale (Offline): Home/Ricerca su file locali, riproduzione invariata.
+- Barre di scorrimento allineate completamente a destra della finestra.

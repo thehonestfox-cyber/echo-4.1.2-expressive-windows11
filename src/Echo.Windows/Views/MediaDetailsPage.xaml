@@ -8,9 +8,9 @@
             <TextBlock Text="{x:Bind Title}" />
         </DataTemplate>
     </Page.Resources>
-    <Grid Padding="24">
+    <Grid Padding="24,24,0,24">
         <ScrollViewer>
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="12" Padding="0,0,24,0">
                 <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Subtitle}" Opacity="0.75" TextWrapping="Wrap" />
                 <Border Width="180" Height="180" CornerRadius="12" HorizontalAlignment="Left"

@@ -2,8 +2,8 @@
     x:Class="Echo.Windows.Views.DownloadsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Padding="24">
-        <StackPanel Spacing="12">
+    <Grid Padding="24,24,0,24">
+        <StackPanel Spacing="12" Padding="0,0,24,0">
             <TextBlock Text="Downloads" Style="{ThemeResource TitleTextBlockStyle}" />
             <Button Content="Cancel all" Command="{Binding CancelAllCommand}" HorizontalAlignment="Left" />
             <ListView x:Name="EntriesList" ItemsSource="{Binding Entries}" SelectionMode="None" Background="Transparent">

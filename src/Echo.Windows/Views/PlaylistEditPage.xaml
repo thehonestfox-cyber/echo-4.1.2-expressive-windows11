@@ -2,9 +2,9 @@
     x:Class="Echo.Windows.Views.PlaylistEditPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Padding="24">
+    <Grid Padding="24,24,0,24">
         <ScrollViewer>
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="12" Padding="0,0,24,0">
                 <TextBlock Text="Edit playlist" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <Grid>

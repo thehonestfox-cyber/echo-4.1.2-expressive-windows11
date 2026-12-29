@@ -6,9 +6,9 @@
     <Page.Resources>
         <conv:HasValueVisibilityConverter x:Key="HasValueConv" />
     </Page.Resources>
-    <Grid Padding="24">
+    <Grid Padding="24,24,0,24">
         <ScrollViewer>
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="12" Padding="0,0,24,0">
                 <TextBlock Text="{Binding Greeting}" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
