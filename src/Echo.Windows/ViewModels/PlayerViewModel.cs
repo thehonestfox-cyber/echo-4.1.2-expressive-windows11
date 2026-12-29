@@ -18,6 +18,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public PlayerViewModel(PlayerService player)
     {
         _player = player;
+        _player.Volume = 0.85;
         _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         _player.CurrentTrackChanged += track => Run(() =>
         {
@@ -39,6 +40,8 @@ public sealed partial class PlayerViewModel : ObservableObject
             if (e.PropertyName == nameof(CurrentTrack)) OnCurrentTrackPropertyChanged();
             else if (e.PropertyName == nameof(Speed)) _player.QueueSettingsSpeed = Speed;
             else if (e.PropertyName == nameof(SleepSelection)) ApplySleep(SleepSelection);
+            else if (e.PropertyName == nameof(Shuffle)) _player.Queue.Shuffle = Shuffle;
+            else if (e.PropertyName == nameof(Volume)) _player.Volume = Volume;
         };
     }
 
@@ -55,6 +58,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private string _errorText = "";
     [ObservableProperty] private string _lyricsText = "No lyrics";
     [ObservableProperty] private bool _shuffle;
+    [ObservableProperty] private double _volume = 0.85;
     [ObservableProperty] private RepeatMode _repeat = RepeatMode.Off;
     [ObservableProperty] private double _speed = 1.0;
     [ObservableProperty] private double _positionSeconds;

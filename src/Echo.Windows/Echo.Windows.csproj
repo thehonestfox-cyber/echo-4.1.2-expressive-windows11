@@ -38,6 +38,7 @@
   <ItemGroup>
     <None Include="Package.appxmanifest" />
     <Content Include="Assets\**\*.png" />
+    <Content Include="Assets\**\*.jpg" />
   </ItemGroup>
 
 </Project>

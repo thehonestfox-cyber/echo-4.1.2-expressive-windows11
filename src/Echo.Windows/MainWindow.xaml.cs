@@ -11,6 +11,7 @@ namespace Echo.Windows;
 /// <summary>Shell: NavigationView (F41 Mica) + mini-player; mirrors fragment_main + collapsed player.</summary>
 public sealed partial class MainWindow : Window
 {
+    private bool _isFullscreen;
     public MainWindow()
     {
         InitializeComponent();
@@ -23,6 +24,22 @@ public sealed partial class MainWindow : Window
             StartupDiagnostics.Trace("MainWindow DataContext set");
         }
         catch (Exception ex) { StartupDiagnostics.LogError("MainWindowDataContext", ex); }
+        // Center play/pause button: user's light-blue app logo as background
+        // (Assets/app-logo.jpg, copied next to the exe); the XAML gradient
+        // stays as fallback, and the play/pause glyph stays centered on top.
+        try
+        {
+            var logoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app-logo.jpg");
+            if (File.Exists(logoPath))
+            {
+                LogoPlayButton.Background = new Microsoft.UI.Xaml.Media.ImageBrush
+                {
+                    ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logoPath)),
+                    Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill,
+                };
+            }
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("LogoPlayButton", ex); }
         ExtendsContentIntoTitleBar = true;
         // Only the dedicated 48px strip is the drag region — NOT the whole
         // NavigationView (that would make the whole window draggable).
@@ -84,6 +101,46 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(typeof(MediaDetailsPage), item);
         return true;
     }
+
+    private void SeekBar_ManipulationCompleted(
+        object sender, Microsoft.UI.Xaml.Input.ManipulationCompletedRoutedEventArgs e)
+    {
+        try
+        {
+            if (Content is FrameworkElement root && root.DataContext is ViewModels.MainViewModel vm
+                && sender is Slider slider)
+            {
+                vm.PlayerVm.PositionSeconds = slider.Value;
+                vm.PlayerVm.SeekToPositionCommand.Execute(null);
+            }
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("SeekBar", ex); }
+    }
+
+    private void ToggleFullscreen_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+            {
+                if (_isFullscreen)
+                {
+                    presenter.Restore();
+                    presenter.SetBorderAndTitleBar(true, true);
+                }
+                else
+                {
+                    presenter.SetBorderAndTitleBar(false, false);
+                    presenter.Maximize();
+                }
+                _isFullscreen = !_isFullscreen;
+            }
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("ToggleFullscreen", ex); }
+    }
+
+    private void OpenPlayer_Click(object sender, RoutedEventArgs e) =>
+        ContentFrameNavigate(typeof(PlayerPage));
 
     /// <summary>Generic page navigation used by ExtensionsPage (Login) etc.</summary>
     public bool ContentFrameNavigate(Type pageType, object? parameter = null)

@@ -48,28 +48,95 @@
             <Frame x:Name="ContentFrame" />
         </NavigationView>
 
-        <!-- Mini-player (Android item_player_collapsed) -->
+        <!-- Music bar (reference player-bar layout): seek row on top with
+             elapsed/total times at the edges, cover + title left, transport
+             centered (shuffle, previous, LOGO play/pause, next, repeat),
+             volume + view actions right. The center button background is the
+             app's light-blue logo (Assets/app-logo.jpg loaded in code-behind;
+             light-blue gradient is the fallback) with the play/pause glyph
+             centered on top, as before. -->
         <Border Grid.Row="2" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
                 BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                Padding="12,8">
+                Padding="12,6,12,10">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding PlayerVm.Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding PlayerVm.Artist}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding PlayerVm.ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextTrimming="CharacterEllipsis" FontSize="11" />
-                </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding PlayerVm.PositionText}" VerticalAlignment="Center" Margin="8,0" Opacity="0.7" />
-                <Button Grid.Column="2" Command="{Binding PlayerVm.PreviousCommand}" Margin="4,0" ToolTipService.ToolTip="Previous"><FontIcon Glyph="&#xE892;" /></Button>
-                <Button Grid.Column="3" Content="{Binding PlayerVm.IsPlaying, Converter={StaticResource PlayPauseConv}}"
-                        Command="{Binding PlayerVm.TogglePlayCommand}" Margin="4,0" ToolTipService.ToolTip="Play/Pause" />
-                <Button Grid.Column="4" Command="{Binding PlayerVm.NextCommand}" Margin="4,0" ToolTipService.ToolTip="Next"><FontIcon Glyph="&#xE893;" /></Button>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding PlayerVm.PositionText}" Opacity="0.7" FontSize="11" VerticalAlignment="Center" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="{Binding PlayerVm.DurationSeconds}"
+                            Value="{Binding PlayerVm.PositionSeconds, Mode=OneWay}"
+                            ManipulationCompleted="SeekBar_ManipulationCompleted" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding PlayerVm.DurationText}" Opacity="0.7" FontSize="11" VerticalAlignment="Center" />
+                </Grid>
+                <Grid Grid.Row="1" Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <Border Width="44" Height="44" CornerRadius="6"
+                                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                            <Grid>
+                                <TextBlock Text="♪" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+                                <Image Source="{Binding PlayerVm.CurrentTrack.Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
+                            </Grid>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding PlayerVm.Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PlayerVm.Artist}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PlayerVm.ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextTrimming="CharacterEllipsis" FontSize="11" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0">
+                        <ToggleButton IsChecked="{Binding PlayerVm.Shuffle, Mode=TwoWay}" ToolTipService.ToolTip="Shuffle">
+                            <FontIcon Glyph="&#xE8B1;" FontSize="14" />
+                        </ToggleButton>
+                        <Button Command="{Binding PlayerVm.PreviousCommand}" ToolTipService.ToolTip="Previous">
+                            <FontIcon Glyph="&#xE892;" FontSize="14" />
+                        </Button>
+                        <Button x:Name="LogoPlayButton" Width="56" Height="56" CornerRadius="28" Padding="0"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                Command="{Binding PlayerVm.TogglePlayCommand}" ToolTipService.ToolTip="Play/Pause"
+                                Content="{Binding PlayerVm.IsPlaying, Converter={StaticResource PlayPauseConv}}"
+                                Foreground="#0B2231" FontSize="16" FontWeight="SemiBold">
+                            <Button.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#9BDCFF" Offset="0" />
+                                    <GradientStop Color="#3FA9F5" Offset="1" />
+                                </LinearGradientBrush>
+                            </Button.Background>
+                        </Button>
+                        <Button Command="{Binding PlayerVm.NextCommand}" ToolTipService.ToolTip="Next">
+                            <FontIcon Glyph="&#xE893;" FontSize="14" />
+                        </Button>
+                        <Button Command="{Binding PlayerVm.CycleRepeatCommand}" ToolTipService.ToolTip="Repeat">
+                            <FontIcon Glyph="&#xE8EE;" FontSize="14" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE767;" FontSize="14" VerticalAlignment="Center" Opacity="0.8" />
+                        <Slider Minimum="0" Maximum="1" StepFrequency="0.05" Width="90"
+                                Value="{Binding PlayerVm.Volume, Mode=TwoWay}" VerticalAlignment="Center"
+                                ToolTipService.ToolTip="Volume" />
+                        <Button Click="ToggleFullscreen_Click" ToolTipService.ToolTip="Fullscreen">
+                            <FontIcon Glyph="&#xE740;" FontSize="14" />
+                        </Button>
+                        <Button Click="OpenPlayer_Click" ToolTipService.ToolTip="Open player">
+                            <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+                        </Button>
+                        <Button Click="OpenPlayer_Click" ToolTipService.ToolTip="More">
+                            <FontIcon Glyph="&#xE712;" FontSize="14" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Grid>
         </Border>
     </Grid>

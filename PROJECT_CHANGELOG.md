@@ -120,3 +120,7 @@
 - "New playlist" allineato a sinistra sotto il titolo; rimosso lo spazio vuoto tra pulsante e tab (errori/progresso compressi quando inattivi).
 - Card playlist/album stile reference: cover con play circolare (riproduce direttamente) e apri (dettagli) in basso, titolo + conteggio brani, nessuna checkbox. Playlist locali ora mostrano "N songs".
 - Fix: aprire una playlist Spotify dai dettagli ora carica davvero le tracce (delega al provider; prima il DB locale vuoto o il fallback Offline lo impedivano). Estensione rinominata "Spotify" (tab più corte).
+## 2026-12-29 — Barra musicale ridisegnata stile reference; pulsante centrale = logo celeste
+
+- Mini-player in stile barra reference: riga seek in alto (slider + tempi ai lati, seek al rilascio), copertina+titolo/artista a sinistra, trasporti centrati (shuffle attiva/disattiva sincronizzato, precedente, play/pausa, successivo, ripeti), volume funzionante + fullscreen + apri-player a destra.
+- Pulsante centrale play/pausa: sfondo = logo celeste dell'app fornito dall'utente (`Assets/app-logo.jpg`, caricato da code-behind; gradiente azzurro come fallback), simbolo play/pausa centrato come prima. Niente più cerchio arancione.

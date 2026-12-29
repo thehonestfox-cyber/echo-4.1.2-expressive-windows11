@@ -132,6 +132,13 @@ public sealed class PlayerService : IDisposable
         }
     }
 
+    /// <summary>Playback volume 0.0–1.0 (MediaPlayer).</summary>
+    public double Volume
+    {
+        get => _player.Volume;
+        set => _player.Volume = Math.Clamp(value, 0.0, 1.0);
+    }
+
     private double _speed = 1.0;
     public double QueueSettingsSpeed
     {
