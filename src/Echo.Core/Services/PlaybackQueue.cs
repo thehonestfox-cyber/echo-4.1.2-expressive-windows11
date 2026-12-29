@@ -44,8 +44,8 @@ public sealed partial class PlaybackQueue : ObservableObject
     {
         _queue.Clear();
         _queue.AddRange(tracks);
-        RebuildShuffle();
         CurrentIndex = tracks.Count == 0 ? -1 : Math.Clamp(startIndex, 0, tracks.Count - 1);
+        RebuildShuffle(); // after CurrentIndex so shuffle pins the current track first
         QueueChanged?.Invoke();
     }
 
