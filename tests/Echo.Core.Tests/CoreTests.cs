@@ -583,12 +583,12 @@ public class UnifiedRobustnessTests
         public Task<Feed<Shelf>> LoadHomeFeed() => Task.FromResult(new Feed<Shelf>(
             new[] { new Tab("home", "Home") },
             _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
-                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Prov songs", new[] { ProvTrack }) }))));
+                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Prov songs", new[] { ProvTrack }) })))));
 
         public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
             new[] { new Tab("playlists", "Playlists") },
             _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
-                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Your playlists", new[] { ProvTrack }) }))));
+                (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Your playlists", new[] { ProvTrack }) })))));
 
         public Task<LoadedStreamable> LoadStreamableMedia(Streamable s) =>
             Task.FromResult(new LoadedStreamable(StreamableMediaType.Server,
