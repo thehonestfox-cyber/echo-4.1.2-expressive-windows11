@@ -6,7 +6,7 @@
         <ScrollViewer>
             <StackPanel Spacing="12">
                 <TextBlock Text="Edit playlist" Style="{ThemeResource TitleTextBlockStyle}" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

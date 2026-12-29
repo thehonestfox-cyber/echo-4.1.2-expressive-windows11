@@ -10,7 +10,7 @@
         <ScrollViewer>
             <StackPanel Spacing="12">
                 <TextBlock Text="Home" Style="{ThemeResource TitleTextBlockStyle}" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <ListView x:Name="ShelvesList" ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
