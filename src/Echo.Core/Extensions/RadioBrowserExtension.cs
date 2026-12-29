@@ -115,7 +115,7 @@ public sealed class RadioBrowserExtension : IMusicExtensionClient
         {
             var json = await _http.GetStringAsync($"{ApiBase}/stations/topvote/30");
             return (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Top voted stations", ParseStationsJson(json)) };
-        }))));
+        })))));
 
     public Task<Feed<Shelf>> LoadSearchFeed(string query) => Task.FromResult(new Feed<Shelf>(
         new[] { new Tab("all", query) },

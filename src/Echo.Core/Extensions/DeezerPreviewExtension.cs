@@ -122,7 +122,7 @@ public sealed class DeezerPreviewExtension : IMusicExtensionClient
         {
             var json = await _http.GetStringAsync($"{ApiBase}/chart/0/tracks?limit=30");
             return (IReadOnlyList<Shelf>)new[] { Shelf.ListsOfTracks("Deezer Top", ParseSearchJson(json)) };
-        }))));
+        })))));
 
     public Task<Feed<Shelf>> LoadSearchFeed(string query) => Task.FromResult(new Feed<Shelf>(
         new[] { new Tab("all", query) },
