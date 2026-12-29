@@ -14,13 +14,29 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StartupDiagnostics.Trace("MainWindow XAML loaded");
         // Window has no DataContext in WinUI 3: set it on the root element.
-        if (Content is FrameworkElement rootElement)
-            rootElement.DataContext = App.Get<MainViewModel>();
+        try
+        {
+            if (Content is FrameworkElement rootElement)
+                rootElement.DataContext = App.Get<MainViewModel>();
+            StartupDiagnostics.Trace("MainWindow DataContext set");
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("MainWindowDataContext", ex); }
         ExtendsContentIntoTitleBar = true;
         // Only the dedicated 48px strip is the drag region — NOT the whole
         // NavigationView (that would make the whole window draggable).
-        SetTitleBar(AppTitleBar);
+        try
+        {
+            SetTitleBar(AppTitleBar);
+            StartupDiagnostics.Trace("SetTitleBar(AppTitleBar) ok");
+        }
+        catch (Exception ex)
+        {
+            // Fall back to the standard title bar instead of dying at startup.
+            StartupDiagnostics.LogError("SetTitleBar", ex);
+            ExtendsContentIntoTitleBar = false;
+        }
         try { WindowBackdropHelper.ApplyMica(this); }
         catch (Exception ex) { StartupDiagnostics.LogError("MicaBackdrop", ex); }
         var player = App.Get<PlayerService>();
@@ -35,7 +51,9 @@ public sealed partial class MainWindow : Window
             StartupDiagnostics.Trace("HomePage navigated");
         }
         catch (Exception ex) { StartupDiagnostics.LogError("NavigateHome", ex); }
-        NavView.SelectedItem = NavView.MenuItems[0];
+        try { NavView.SelectedItem = NavView.MenuItems[0]; }
+        catch (Exception ex) { StartupDiagnostics.LogError("NavSelectHome", ex); }
+        StartupDiagnostics.Trace("MainWindow ctor done");
     }
 
     private void SetTitleBarTitle()

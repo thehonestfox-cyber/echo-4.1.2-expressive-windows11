@@ -48,9 +48,14 @@ internal static class StartupDiagnostics
     {
         LogError("fatal", ex);
         Trace($"FATAL: {ex.GetType().Name}: {ex.Message}");
+        var headline = ex is System.Runtime.InteropServices.COMException
+            ? $"{ex.GetType().Name} (HRESULT 0x{ex.HResult:X8}): {ex.Message}"
+            : $"{ex.GetType().Name}: {ex.Message}";
+        var dump = ex.ToString();
+        if (dump.Length > 700) dump = dump[..700] + "…";
         ShowOnce(
             "ECHO FOR WINDOWS 11 non si è avviato.\n\n" +
-            $"{ex.GetType().Name}: {ex.Message}\n\n" +
+            $"{headline}\n\n{dump}\n\n" +
             $"Dettagli completi in:\n{ErrorPath}\n(fase di avvio in: {TracePath})",
             "ECHO FOR WINDOWS 11 — errore di avvio");
     }
