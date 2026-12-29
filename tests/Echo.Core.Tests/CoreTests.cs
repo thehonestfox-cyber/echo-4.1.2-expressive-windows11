@@ -361,14 +361,14 @@ public class CombineExtensionTests
             Extras = new Dictionary<string, string> { ["extension_id"] = "deezer-preview" },
         };
 
-        public ExtensionMetadata Metadata { get; } = new() { Id = "deezer-preview", Name = "FakeDeezer", Type = ExtensionType.Music };
+        public ExtensionMetadata Metadata { get; } = new() { Id = "deezer-preview", Name = "FakeDeezer", Type = ExtensionType.Music, ClassName = "Fake.Metadata", Path = "builtin://fake-metadata", Version = "test-1" };
         public bool SupportsSearchFeed => true;
         public Task<Track> LoadTrack(string id) => Task.FromResult(MetaTrack);
     }
 
     private sealed class FakeAudio : Echo.Core.Clients.IMusicExtensionClient
     {
-        public ExtensionMetadata Metadata { get; } = new() { Id = "ytmusic", Name = "FakeYT", Type = ExtensionType.Music };
+        public ExtensionMetadata Metadata { get; } = new() { Id = "ytmusic", Name = "FakeYT", Type = ExtensionType.Music, ClassName = "Fake.Audio", Path = "builtin://fake-audio", Version = "test-1" };
         public bool SupportsQuickSearch => true;
         public bool SupportsSearchFeed => true;
 
