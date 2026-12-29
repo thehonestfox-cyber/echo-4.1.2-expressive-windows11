@@ -53,14 +53,9 @@ public sealed partial class MediaDetailsPage : Page
         var list = new ListView
         {
             ItemsSource = ViewModel.Playlists,
-            SelectionMode = SelectionMode.Single,
+            SelectionMode = ListViewSelectionMode.Single,
         };
-        list.ItemTemplate = new Microsoft.UI.Xaml.DataTemplate(() =>
-        {
-            var tb = new TextBlock();
-            tb.SetBinding(TextBlock.TextProperty, new Microsoft.UI.Xaml.Data.Binding { Path = new PropertyPath(nameof(Playlist.Title)) });
-            return tb;
-        });
+        list.ItemTemplate = (Microsoft.UI.Xaml.DataTemplate)Resources["PlaylistTitleTemplate"];
         var dialog = new ContentDialog
         {
             Title = "Save to playlist",

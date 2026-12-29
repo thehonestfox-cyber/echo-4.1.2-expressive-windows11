@@ -16,7 +16,7 @@ public sealed class BoolToVisibilityConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is true ? Visibility.Visible : Visibility.Collapsed;
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
-        Binding.DoNothing; // one-way converter
+        DependencyProperty.UnsetValue; // one-way converter
 }
 
 /// <summary>Non-empty string / non-null / count&gt;0 → Visible (for shelf sections).</summary>
@@ -35,7 +35,7 @@ public sealed class HasValueVisibilityConverter : IValueConverter
         return has ? Visibility.Visible : Visibility.Collapsed;
     }
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
-        Binding.DoNothing; // one-way converter
+        DependencyProperty.UnsetValue; // one-way converter
 }
 
 public sealed class BoolToPlayPauseConverter : IValueConverter
@@ -43,5 +43,5 @@ public sealed class BoolToPlayPauseConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is true ? "❚❚" : "▶";
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
-        Binding.DoNothing; // one-way converter
+        DependencyProperty.UnsetValue; // one-way converter
 }

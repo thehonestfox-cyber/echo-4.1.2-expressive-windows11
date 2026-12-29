@@ -19,7 +19,7 @@ public sealed partial class LoginPage : Page
         if (e.Parameter is ExtensionMetadata meta)
         {
             ExtensionLabel.Text = meta.Name;
-            if (!string.IsNullOrWhiteSpace(meta.AuthorUrl) && Uri.TryCreate(meta.AuthorUrl, out _))
+            if (!string.IsNullOrWhiteSpace(meta.AuthorUrl) && global::System.Uri.TryCreate(meta.AuthorUrl, out _))
                 UrlBox.Text = meta.AuthorUrl;
         }
     }

@@ -30,6 +30,6 @@ public sealed partial class SettingsPage : Page
             "dark" => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
-        try { w.RequestedTheme = theme; } catch { /* older hosts */ }
+        try { ((FrameworkElement)w.Content).RequestedTheme = theme; } catch { /* older hosts */ }
     }
 }

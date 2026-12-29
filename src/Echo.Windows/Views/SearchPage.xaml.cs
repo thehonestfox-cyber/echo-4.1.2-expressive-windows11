@@ -18,7 +18,7 @@ public sealed partial class SearchPage : Page
 
     private void QueryBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Enter)
+        if (e.Key == global::Windows.System.VirtualKey.Enter)
             ViewModel.SearchCommand.Execute(null);
     }
 

@@ -32,7 +32,7 @@ public sealed class PlayerService : IDisposable
         {
             AutoPlay = false,
             AudioCategory = MediaPlayerAudioCategory.Media,
-            AudioDeviceType = MediaPlayerAudioDeviceType.Playback,
+            AudioDeviceType = MediaPlayerAudioDeviceType.Multimedia,
         };
         _player.PlaybackSession.PlaybackStateChanged += (_, _) => UpdateState();
         _player.PlaybackSession.PositionChanged += (_, _) => PositionChanged?.Invoke(Position);

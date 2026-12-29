@@ -14,7 +14,9 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = App.Get<MainViewModel>();
+        // Window has no DataContext in WinUI 3: set it on the root element.
+        if (Content is FrameworkElement rootElement)
+            rootElement.DataContext = App.Get<MainViewModel>();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(NavView);
         WindowBackdropHelper.ApplyMica(this);

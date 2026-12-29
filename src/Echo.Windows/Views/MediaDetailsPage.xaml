@@ -1,7 +1,13 @@
 <Page
     x:Class="Echo.Windows.Views.MediaDetailsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:Echo.Core.Models">
+    <Page.Resources>
+        <DataTemplate x:Key="PlaylistTitleTemplate" x:DataType="models:Playlist">
+            <TextBlock Text="{x:Bind Title}" />
+        </DataTemplate>
+    </Page.Resources>
     <Grid Padding="24">
         <ScrollViewer>
             <StackPanel Spacing="12">
