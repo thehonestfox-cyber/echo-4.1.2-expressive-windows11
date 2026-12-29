@@ -64,7 +64,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         if (track is null) return;
         var queue = Shelves.SelectMany(s => s.Tracks ?? Array.Empty<Track>()).Distinct().ToList();
-        if (queue.Count == 0) queue = new[] { track };
+        if (queue.Count == 0) queue = new List<Track> { track };
         await _player.PlayTracksAsync(queue, Math.Max(0, queue.IndexOf(track)));
     }
 }

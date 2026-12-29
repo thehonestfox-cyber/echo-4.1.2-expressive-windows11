@@ -80,7 +80,7 @@ public sealed partial class HomeViewModel : ObservableObject
     {
         if (track is null) return;
         var queue = Shelves.SelectMany(s => s.Tracks ?? Array.Empty<Track>()).Distinct().ToList();
-        if (queue.Count == 0) queue = new[] { track };
+        if (queue.Count == 0) queue = new List<Track> { track };
         int idx = Math.Max(0, queue.IndexOf(track));
         await _player.PlayTracksAsync(queue, idx);
     }

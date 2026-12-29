@@ -66,7 +66,7 @@ public sealed class PlayerService : IDisposable
     {
         try
         {
-            _smtc = SystemMediaTransportControls.GetForCurrentView();
+            _smtc = _player.SystemMediaTransportControls; // WinUI 3: SMTC lives on MediaPlayer
             _smtc.IsEnabled = true;
             _smtc.IsPlayEnabled = true;
             _smtc.IsPauseEnabled = true;
@@ -199,7 +199,7 @@ public sealed class PlayerService : IDisposable
         catch { }
     }
 
-    private static async Task<IMediaSource> CreateMediaSourceAsync(string url)
+    private static async Task<IMediaPlaybackSource> CreateMediaSourceAsync(string url)
     {
         if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile)
         {

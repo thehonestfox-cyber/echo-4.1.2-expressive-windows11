@@ -130,7 +130,10 @@ public sealed partial class PlayerViewModel : ObservableObject
     private void PlayFromQueue(Track? track)
     {
         if (track is null) return;
-        int idx = _player.Queue.Queue.IndexOf(track);
+        var queueList = _player.Queue.Queue;
+        int idx = -1;
+        for (int i = 0; i < queueList.Count; i++)
+            if (queueList[i].Equals(track)) { idx = i; break; }
         if (idx >= 0) { _player.Queue.JumpTo(idx); _ = _player.PlayCurrentAsync(); }
     }
 

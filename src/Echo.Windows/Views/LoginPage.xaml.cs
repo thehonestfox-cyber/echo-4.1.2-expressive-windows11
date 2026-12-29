@@ -19,7 +19,7 @@ public sealed partial class LoginPage : Page
         if (e.Parameter is ExtensionMetadata meta)
         {
             ExtensionLabel.Text = meta.Name;
-            if (!string.IsNullOrWhiteSpace(meta.AuthorUrl) && global::System.Uri.TryCreate(meta.AuthorUrl, out _))
+            if (!string.IsNullOrWhiteSpace(meta.AuthorUrl) && Uri.TryCreate(meta.AuthorUrl, UriKind.Absolute, out _))
                 UrlBox.Text = meta.AuthorUrl;
         }
     }
@@ -28,8 +28,9 @@ public sealed partial class LoginPage : Page
     {
         try
         {
-            if (Browser.CoreWebView2 is not null)
-                await Browser.CoreWebView2.Profile.DeleteBrowsingDataAsync();
+            // Clear session cookies (logout). Full browsing-data wipe needs a
+            // newer WebView2 SDK than 1.0.2739 (no Profile.DeleteBrowsingDataAsync).
+            Browser.CoreWebView2?.CookieManager.DeleteAllCookies();
         }
         catch { /* WebView2 not initialized yet or runtime missing */ }
     }
