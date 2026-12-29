@@ -659,7 +659,7 @@ public class UnifiedPlaylistDelegationTests
         public Task<Feed<Track>> LoadPlaylistTracks(string id) => Task.FromResult(new Feed<Track>(
             new[] { new Tab("tracks", "Tracks") },
             _ => Task.FromResult(new FeedData<Track>(new Echo.Core.Helpers.PagedData<Track>.Single(async () =>
-                (IReadOnlyList<Track>)new[] { ProvTrack }))))));
+                (IReadOnlyList<Track>)new[] { ProvTrack })))));
     }
 
     [Fact]
