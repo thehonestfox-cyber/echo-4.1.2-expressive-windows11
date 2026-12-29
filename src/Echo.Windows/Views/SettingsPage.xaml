@@ -1,0 +1,13 @@
+<Page
+    x:Class="Echo.Windows.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24,24,0,24">
+        <ScrollViewer>
+            <StackPanel Spacing="12" Padding="0,0,24,0">
+                <TextBlock Text="Settings" Style="{ThemeResource TitleTextBlockStyle}" />
+                <!-- Page contents removed per user request; to be rebuilt from scratch. -->
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

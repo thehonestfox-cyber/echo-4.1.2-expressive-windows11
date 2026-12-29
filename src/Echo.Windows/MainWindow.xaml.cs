@@ -101,6 +101,8 @@ public sealed partial class MainWindow : Window
         {
             "search" => typeof(SearchPage),
             "library" => typeof(LibraryPage),
+            "extensions" => typeof(ExtensionsPage),
+            "settings" => typeof(SettingsPage),
             _ => typeof(HomePage),
         };
         if (ContentFrame.CurrentSourcePageType != page)

@@ -140,3 +140,6 @@
 - Cancellati da app e codice: pagine Estensioni e Impostazioni, provider Spotify/Deezer/iTunes/Radio/YouTube Music/Combine, servizio auth Spotify, ExtensionManager, tab Libreria (pagina ridotta a placeholder).
 - Resta il solo player locale (Offline): Home/Ricerca su file locali, riproduzione invariata.
 - Barre di scorrimento allineate completamente a destra della finestra.
+## 2026-12-29 — Ripristinati pulsanti Estensioni/Impostazioni (pagine vuote) (K19)
+
+- Corretto K18: tornano le voci di navigazione Estensioni e Impostazioni in basso; le pagine esistono ma sono vuote all'interno (contenuti rimossi dal codice, da rifare da zero). Provider/connessioni restano rimossi.

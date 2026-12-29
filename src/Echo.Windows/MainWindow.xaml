@@ -37,7 +37,14 @@
                 </NavigationViewItem>
                 <!-- Downloads/Now Playing removed from nav (user request); mini-player stays. -->
             </NavigationView.MenuItems>
-            <!-- Extensions/Settings footer items removed per user request. -->
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Extensions" Tag="extensions">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Settings" Tag="settings">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
             <Frame x:Name="ContentFrame" />
         </NavigationView>
 
