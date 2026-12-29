@@ -9,7 +9,7 @@
                     <TextBlock Text="Library" Style="{ThemeResource TitleTextBlockStyle}" />
                     <Button Content="New playlist" Click="NewPlaylist_Click" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <ListView x:Name="TabsList" ItemsSource="{Binding Tabs}" SelectionMode="Single"
                           SelectedItem="{Binding SelectedTab, Mode=TwoWay}" Background="Transparent" Height="48">

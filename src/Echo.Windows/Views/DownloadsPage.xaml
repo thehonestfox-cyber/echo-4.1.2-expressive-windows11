@@ -17,7 +17,7 @@
                                 <Run Text="{Binding Track.Subtitle}" />
                             </TextBlock>
                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" />
-                            <TextBlock Text="{Binding Error}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Error}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Content="Cancel" Tag="{Binding}" Click="Cancel_Click" />
                                 <Button Content="Restart" Tag="{Binding}" Click="Restart_Click" />

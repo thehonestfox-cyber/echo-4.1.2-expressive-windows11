@@ -6,7 +6,7 @@
         <ScrollViewer>
             <StackPanel Spacing="12">
                 <TextBlock Text="Extensions" Style="{ThemeResource TitleTextBlockStyle}" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding StatusText}" Opacity="0.8" TextWrapping="Wrap" />
                 <TextBlock Text="Android .eapk extensions cannot run on Windows (DEX bytecode). Windows extensions are .echoext.json manifests in %LocalAppData%\Echo\extensions — import one below."
                            Opacity="0.7" TextWrapping="Wrap" />

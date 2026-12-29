@@ -16,7 +16,7 @@
                              KeyDown="QueryBox_KeyDown" />
                     <Button Grid.Column="1" Content="Search" Margin="8,0,0,0" Command="{Binding SearchCommand}" />
                 </Grid>
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <TextBlock Text="Recent searches" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <ListView ItemsSource="{Binding History}" SelectionMode="None" ItemClick="History_ItemClick" Background="Transparent">

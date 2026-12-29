@@ -12,7 +12,7 @@
                 <TextBlock Text="Now Playing" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock Text="{Binding CurrentTrack.Title}" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding CurrentTrack.Subtitle}" Opacity="0.75" />
-                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource SystemAttentionBackground}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource TextFillColorCriticalBrush}" TextWrapping="Wrap" />
 
                 <Slider Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}" PointerReleased="SeekSlider_PointerReleased" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
