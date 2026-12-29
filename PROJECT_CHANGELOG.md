@@ -132,3 +132,6 @@
 ## 2026-12-29 — Tab Libreria: solo lineetta blu sotto la voce attiva (niente fondo)
 
 - Le tab della Libreria sono ora pulsanti ghost trasparenti generati da codice: etichetta + indicatore blu 24×3 centrato visibile solo sulla tab attiva (stile "Menu Item2" del crop utente), nessun background di selezione. Scroll orizzontale con molte tab.
+## 2026-12-29 — Tab Libreria: NavigationView ufficiale PaneDisplayMode=Top
+
+- Sostituite le tab custom (ghost buttons) con il campione ufficiale WinUI 3 fornito dall'utente: `NavigationView` con `PaneDisplayMode="Top"`, item generati da codice dalle tab del ViewModel, selezione sincronizzata a due vie. L'indicatore della voce attiva è la lineetta accent orizzontale nativa del controllo.

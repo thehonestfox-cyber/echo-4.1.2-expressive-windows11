@@ -17,11 +17,11 @@ public sealed partial class LibraryPage : Page
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(LibraryViewModel.SelectedTab))
-                RefreshTabIndicators();
+                SyncTabsSelection();
         };
     }
 
-    private readonly List<(Border Indicator, TextBlock Label, Tab Tab)> _tabItems = new();
+    private bool _syncingTabs;
 
     protected override async void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
@@ -31,60 +31,52 @@ public sealed partial class LibraryPage : Page
     }
 
     /// <summary>
-    /// Builds the tab row: transparent ghost buttons (label + indicator slot).
-    /// The active tab shows ONLY a small blue line under its label — no
-    /// background fill — matching the reference top-navigation style.
+    /// Builds the top-pane NavigationView items from ViewModel.Tabs (official
+    /// WinUI sample pattern, PaneDisplayMode="Top") and selects the current tab.
+    /// The selected NavigationViewItem shows the horizontal accent line under
+    /// its label — no background fill.
     /// </summary>
     private void SyncTabs()
     {
-        TabsPanel.Children.Clear();
-        _tabItems.Clear();
-        var accent = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-            global::Windows.UI.Color.FromArgb(255, 0x4F, 0xB3, 0xFF));
-        var transparent = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-            global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
-        foreach (var tab in ViewModel.Tabs)
+        _syncingTabs = true;
+        try
         {
-            var captured = tab;
-            var label = new TextBlock { Text = tab.Title, Opacity = 0.7 };
-            var indicator = new Border
+            TabsNav.MenuItems.Clear();
+            NavigationViewItem? selected = null;
+            foreach (var tab in ViewModel.Tabs)
             {
-                Width = 24,
-                Height = 3,
-                CornerRadius = new CornerRadius(2),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Background = accent,
-                Visibility = Visibility.Collapsed,
-            };
-            var content = new StackPanel { Spacing = 4 };
-            content.Children.Add(label);
-            content.Children.Add(indicator);
-            var button = new Button
-            {
-                Content = content,
-                Background = transparent,
-                BorderThickness = new Thickness(0),
-                Padding = new Thickness(4, 6, 4, 2),
-            };
-            button.Click += (_, _) =>
-            {
-                if (ViewModel.SelectedTab != captured)
-                    ViewModel.SelectedTab = captured; // LibraryViewModel reloads the tab on change
-            };
-            TabsPanel.Children.Add(button);
-            _tabItems.Add((indicator, label, tab));
+                var item = new NavigationViewItem { Content = tab.Title, Tag = tab };
+                TabsNav.MenuItems.Add(item);
+                if (tab == ViewModel.SelectedTab) selected = item;
+            }
+            TabsNav.SelectedItem = selected;
         }
-        RefreshTabIndicators();
+        finally { _syncingTabs = false; }
     }
 
-    private void RefreshTabIndicators()
+    private void SyncTabsSelection()
     {
-        foreach (var (indicator, label, tab) in _tabItems)
+        if (_syncingTabs) return;
+        _syncingTabs = true;
+        try
         {
-            bool selected = tab == ViewModel.SelectedTab;
-            indicator.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
-            label.Opacity = selected ? 1.0 : 0.7;
+            foreach (var obj in TabsNav.MenuItems)
+            {
+                if (obj is NavigationViewItem item && item.Tag is Tab t && t == ViewModel.SelectedTab)
+                {
+                    TabsNav.SelectedItem = item;
+                    break;
+                }
+            }
         }
+        finally { _syncingTabs = false; }
+    }
+
+    private void TabsNav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (_syncingTabs) return;
+        if (args.SelectedItemContainer is NavigationViewItem { Tag: Tab tab } && tab != ViewModel.SelectedTab)
+            ViewModel.SelectedTab = tab; // LibraryViewModel reloads the tab on change
     }
 
     private async void NewPlaylist_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

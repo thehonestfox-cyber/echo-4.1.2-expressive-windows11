@@ -12,13 +12,12 @@
                            Visibility="{Binding ErrorText, Converter={StaticResource HasValueConv}}" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left"
                               Visibility="{Binding IsLoading, Converter={StaticResource BoolVisConv}}" />
-                <!-- Tabs: transparent ghost buttons built in code-behind (SyncTabs);
-                     ONLY a small blue line under the active tab, no background
-                     (reference crop: "Menu Item2" style). Horizontal scroll on overflow. -->
-                <ScrollViewer HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled"
-                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="TabsPanel" Orientation="Horizontal" Spacing="20" />
-                </ScrollViewer>
+                <!-- Tabs: official WinUI 3 NavigationView top pane (PaneDisplayMode="Top"):
+                     selected item shows the small horizontal accent line underneath.
+                     Items are generated in code-behind (SyncTabs) from ViewModel.Tabs. -->
+                <NavigationView x:Name="TabsNav" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed"
+                                IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
+                                Background="Transparent" SelectionChanged="TabsNav_SelectionChanged" />
                 <ListView ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>
