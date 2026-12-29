@@ -501,3 +501,55 @@ public class SpotifyCookieTokenTests
         Assert.Null(SpotifyMetadataExtension.ExtractSpDcCookie(null));
     }
 }
+
+public class SpotifyDeviceFlowTests
+{
+    [Fact]
+    public void ParseDeviceAuthorization_Ok()
+    {
+        var a = SpotifyDeviceFlow.ParseDeviceAuthorization(
+            """{"device_code":"DEV123","user_code":"AB12-CD","verification_uri_complete":"https://accounts.spotify.com/pair?flow_ctx=xyz:1700000000","expires_in":600,"interval":5}""");
+        Assert.Equal("DEV123", a.DeviceCode);
+        Assert.Equal("AB12-CD", a.UserCode);
+        Assert.StartsWith("https://accounts.spotify.com/pair", a.VerificationUriComplete);
+    }
+
+    [Fact]
+    public void ParseDeviceAuthorization_MissingOrError_Throws()
+    {
+        Assert.Throws<Echo.Core.Clients.EchoException>(() =>
+            SpotifyDeviceFlow.ParseDeviceAuthorization("""{"device_code":"D"}"""));
+        Assert.Throws<Echo.Core.Clients.EchoException>(() =>
+            SpotifyDeviceFlow.ParseDeviceAuthorization("""{"error":"invalid_client"}"""));
+    }
+
+    [Fact]
+    public void ExtractFlowContext_StripsTimestampAndQuery()
+    {
+        Assert.Equal("xyz", SpotifyDeviceFlow.ExtractFlowContext(
+            "https://accounts.spotify.com/pair?flow_ctx=xyz:1700000000&foo=bar"));
+        Assert.Equal("xyz", SpotifyDeviceFlow.ExtractFlowContext(
+            "https://accounts.spotify.com/pair?flow_ctx=xyz"));
+        Assert.Null(SpotifyDeviceFlow.ExtractFlowContext("https://accounts.spotify.com/pair"));
+        Assert.Null(SpotifyDeviceFlow.ExtractFlowContext(null));
+    }
+
+    [Fact]
+    public void ExtractInitialToken_FromNextData()
+    {
+        var html = "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">" +
+                   "{\"props\":{\"initialToken\":\"CSRF123\",\"other\":1}}</script></html>";
+        Assert.Equal("CSRF123", SpotifyDeviceFlow.ExtractInitialToken(html));
+        Assert.Null(SpotifyDeviceFlow.ExtractInitialToken("<html>no data</html>"));
+        Assert.Null(SpotifyDeviceFlow.ExtractInitialToken(null));
+    }
+
+    [Fact]
+    public void ParsePairResolve_OkAndError()
+    {
+        Assert.True(SpotifyDeviceFlow.ParsePairResolve("""{"result":"ok"}"""));
+        Assert.False(SpotifyDeviceFlow.ParsePairResolve("""{"result":"error"}"""));
+        Assert.False(SpotifyDeviceFlow.ParsePairResolve("not json"));
+        Assert.False(SpotifyDeviceFlow.ParsePairResolve(null));
+    }
+}

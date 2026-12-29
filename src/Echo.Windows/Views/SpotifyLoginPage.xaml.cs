@@ -79,8 +79,10 @@ public sealed partial class SpotifyLoginPage : Page
             var token = await auth.GetCookieAccessTokenAsync();
             if (token is null)
             {
+                _timer.Stop();
                 StatusLabel.Text = "Spotify session captured, but the token exchange failed. " +
-                    "Spotify may have blocked this session — try again, or use the official " +
+                    "Details: " + (auth.LastTokenError ?? "unknown error") +
+                    " — press 'I have logged in — continue' to retry, or use the official " +
                     "Client ID method on the Extensions page.";
                 _done = false;
                 return;

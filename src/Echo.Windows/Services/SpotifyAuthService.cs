@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Echo.Core.Extensions;
 
 namespace Echo.Windows.Services;
@@ -32,6 +33,34 @@ public sealed class SpotifyAuthService
     private static readonly byte[] CookieEntropy = Encoding.UTF8.GetBytes("EchoSpotifySpDcCookie");
     private const string WebTokenEndpoint =
         "https://open.spotify.com/get_access_token?reason=transport&productType=web-player";
+    private const string WebTokenEndpoint2 =
+        "https://open.spotify.com/api/token?reason=transfer&productType=web-player";
+
+    // Desktop device-flow (minting a token from the sp_dc session).
+    // open.spotify.com's plain sp_dc token exchange is TOTP-gated and
+    // rejects requests on current accounts (observed on a real user
+    // machine, 2026-12-29), so cookie sessions mint tokens the same way
+    // Spotify's desktop client does: device authorize -> approve the
+    // user code with the logged-in session -> device_code exchange.
+    // The client id below is Spotify desktop's public OAuth client id.
+    private const string DesktopClientId = "65b708073fc0480ea92a077233ca87bd";
+    private const string DesktopUserAgent = "Spotify/1266500510 Win32_x86_64/0 (PC laptop)";
+    private const string DeviceAuthorizeUrl = "https://accounts.spotify.com/oauth2/device/authorize";
+    private const string DeviceTokenUrl = "https://accounts.spotify.com/api/token";
+    private const string PairResolveUrl = "https://accounts.spotify.com/pair/api/resolve";
+    private const string DeviceScope =
+        "app-remote-control,playlist-modify,playlist-modify-private,playlist-modify-public," +
+        "playlist-read,playlist-read-collaborative,playlist-read-private,streaming," +
+        "transfer-auth-session,ugc-image-upload,user-follow-modify,user-follow-read," +
+        "user-library-modify,user-library-read,user-modify,user-modify-playback-state," +
+        "user-modify-private,user-personalized,user-read-birthdate," +
+        "user-read-currently-playing,user-read-email,user-read-play-history," +
+        "user-read-playback-position,user-read-playback-state,user-read-private," +
+        "user-read-recently-played,user-top-read";
+
+    /// <summary>Last token-exchange failure detail (status + body snippet),
+    /// shown on the login page so failures are diagnosable.</summary>
+    public string? LastTokenError { get; private set; }
 
     private readonly Func<string> _clientIdProvider;
     private readonly HttpClient _http = new();
@@ -90,29 +119,153 @@ public sealed class SpotifyAuthService
         catch { return null; }
     }
 
-    /// <summary>Exchanges the stored sp_dc cookie for a web-player access
-    /// token; null when there is no cookie session or Spotify rejects it.</summary>
+    /// <summary>Exchanges the stored sp_dc cookie for an access token:
+    /// first tries the plain web-player token endpoints, then falls back
+    /// to desktop device-flow minting. Null (with LastTokenError set)
+    /// when Spotify rejects both.</summary>
     public async Task<string?> GetCookieAccessTokenAsync()
     {
         var spDc = LoadSpDcCookie();
-        if (spDc is null) return null;
+        if (spDc is null)
+        {
+            LastTokenError = "no sp_dc session cookie stored";
+            return null;
+        }
+
+        foreach (var endpoint in new[] { WebTokenEndpoint, WebTokenEndpoint2 })
+        {
+            var web = await TryWebPlayerTokenAsync(endpoint, spDc);
+            if (web is not null) return web;
+        }
+
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, WebTokenEndpoint);
+            return await CreateDesktopDeviceTokenAsync(spDc);
+        }
+        catch (Exception ex)
+        {
+            LastTokenError = $"desktop device flow: {ex.Message}";
+            return null;
+        }
+    }
+
+    private async Task<string?> TryWebPlayerTokenAsync(string endpoint, string spDc)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, endpoint);
             req.Headers.TryAddWithoutValidation("Cookie", "sp_dc=" + spDc);
             req.Headers.TryAddWithoutValidation("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            req.Headers.TryAddWithoutValidation("Referer", "https://open.spotify.com/");
+            req.Headers.TryAddWithoutValidation("Origin", "https://open.spotify.com");
             using var resp = await _http.SendAsync(req);
-            if (!resp.IsSuccessStatusCode) return null;
             var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+            {
+                LastTokenError = $"web token {(int)resp.StatusCode} @ {new Uri(endpoint).PathAndQuery}: {Snippet(body)}";
+                return null;
+            }
             var token = SpotifyMetadataExtension.ParseWebPlayerTokenResponse(body);
             _accessToken = token.AccessToken;
             _accessTokenExpiresAt = DateTimeOffset.FromUnixTimeMilliseconds(token.ExpiresAtMs).AddSeconds(-30);
             if (_accessTokenExpiresAt <= DateTimeOffset.UtcNow) _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
+            LastTokenError = null;
             return _accessToken;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            LastTokenError = $"web token: {ex.Message}";
+            return null;
+        }
     }
+
+    private async Task<string> CreateDesktopDeviceTokenAsync(string spDc)
+    {
+        var container = new CookieContainer();
+        container.Add(new Cookie("sp_dc", spDc, "/", "accounts.spotify.com"));
+        container.Add(new Cookie("sp_dc", spDc, "/", "open.spotify.com"));
+        using var handler = new HttpClientHandler { CookieContainer = container };
+        using var client = new HttpClient(handler);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", DesktopUserAgent);
+
+        // 1) Device authorization.
+        using (var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = DesktopClientId,
+            ["scope"] = DeviceScope,
+        }))
+        using (var resp = await client.PostAsync(DeviceAuthorizeUrl, content))
+        {
+            var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+                throw new InvalidOperationException(
+                    $"device authorize {(int)resp.StatusCode}: {Snippet(body)}");
+            var auth = SpotifyDeviceFlow.ParseDeviceAuthorization(body);
+
+            // 2) Verification page with the logged-in session: flow_ctx + CSRF.
+            string html;
+            using (var verResp = await client.GetAsync(auth.VerificationUriComplete))
+            {
+                html = await verResp.Content.ReadAsStringAsync();
+                if (!verResp.IsSuccessStatusCode)
+                    throw new InvalidOperationException(
+                        $"verification page {(int)verResp.StatusCode}: {Snippet(html)}");
+            }
+            var flowContext = SpotifyDeviceFlow.ExtractFlowContext(auth.VerificationUriComplete)
+                ?? throw new InvalidOperationException("verification URL missing flow_ctx");
+            var csrf = SpotifyDeviceFlow.ExtractInitialToken(html)
+                ?? throw new InvalidOperationException("verification page missing CSRF token (props.initialToken)");
+
+            // 3) Approve the user code with the session.
+            var resolveUrl = PairResolveUrl + "?flow_ctx="
+                + Uri.EscapeDataString(flowContext + ":" + DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            using var resolveReq = new HttpRequestMessage(HttpMethod.Post, resolveUrl);
+            resolveReq.Headers.TryAddWithoutValidation("x-csrf-token", csrf);
+            resolveReq.Headers.TryAddWithoutValidation("Referer", auth.VerificationUriComplete);
+            resolveReq.Headers.TryAddWithoutValidation("Origin", "https://accounts.spotify.com");
+            resolveReq.Content = new StringContent(
+                JsonSerializer.Serialize(new Dictionary<string, string> { ["code"] = auth.UserCode }),
+                Encoding.UTF8, "application/json");
+            using var resolveResp = await client.SendAsync(resolveReq);
+            var resolveBody = await resolveResp.Content.ReadAsStringAsync();
+            if (!SpotifyDeviceFlow.ParsePairResolve(resolveBody))
+                throw new InvalidOperationException(
+                    $"pair resolve {(int)resolveResp.StatusCode}: {Snippet(resolveBody)}");
+
+            // 4) Exchange device_code (brief polling in case approval lags).
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                using var tokenContent = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["client_id"] = DesktopClientId,
+                    ["device_code"] = auth.DeviceCode,
+                    ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
+                });
+                using var tokenResp = await client.PostAsync(DeviceTokenUrl, tokenContent);
+                var tokenBody = await tokenResp.Content.ReadAsStringAsync();
+                if (tokenResp.IsSuccessStatusCode)
+                {
+                    var tokens = SpotifyMetadataExtension.ParseTokenResponse(tokenBody);
+                    _accessToken = tokens.AccessToken;
+                    _accessTokenExpiresAt = DateTimeOffset.UtcNow
+                        .AddSeconds(Math.Max(30, tokens.ExpiresInSeconds - 30));
+                    LastTokenError = null;
+                    return tokens.AccessToken;
+                }
+                if (tokenBody.Contains("authorization_pending") && attempt < 5)
+                {
+                    await Task.Delay(2000);
+                    continue;
+                }
+                throw new InvalidOperationException(
+                    $"device token {(int)tokenResp.StatusCode}: {Snippet(tokenBody)}");
+            }
+            throw new InvalidOperationException("device token: timed out waiting for approval");
+        }
+    }
+
+    private static string Snippet(string s) => s.Length <= 200 ? s : s[..200];
 
     /// <summary>Full login: browser → loopback code → token exchange → DPAPI store.</summary>
     public async Task LoginAsync(CancellationToken cancellationToken = default)

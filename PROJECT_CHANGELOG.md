@@ -98,3 +98,6 @@
 - Valutata e NON portata `TheWinner02/echo-spotify-extension` (Android, senza licenza, API interne + audio decriptato): vedi K14.
 - Nuova pagina `SpotifyLoginPage`: login vero su accounts.spotify.com dentro Echo (email/password solo su Spotify; Echo conserva solo il cookie `sp_dc`, DPAPI). Nessun Client ID necessario con questo metodo; fallback "incolla sp_dc"; resta anche il metodo ufficiale OAuth PKCE.
 - Parser token web-player + estrattore `sp_dc` in Echo.Core (testati).
+## 2026-12-29 — Spotify cookie: token via desktop device-flow (K15)
+
+- Su macchina reale lo scambio `get_access_token` con `sp_dc` viene rifiutato (TOTP): aggiunti entrambi gli endpoint web con header completi e, come fallback, minting token via device-flow desktop usando la sessione `sp_dc` salvata. Errori espliciti in pagina (`LastTokenError`).
