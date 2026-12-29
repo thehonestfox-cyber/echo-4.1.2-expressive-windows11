@@ -9,7 +9,7 @@
     <Grid Padding="24,24,0,24">
         <ScrollViewer>
             <StackPanel Spacing="12" Padding="0,0,24,0">
-                <TextBlock Text="{Binding Greeting}" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
                 <ListView x:Name="ShelvesList" ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">

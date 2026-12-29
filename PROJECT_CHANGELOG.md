@@ -147,3 +147,6 @@
 
 - Pagina Search svuotata nel codice (placeholder con titolo; pulsante nel menu invariato), `SearchViewModel` e API di ricerca (feed/quick search) rimossi da Core e interfaccia.
 - Home: nessuna verifica/merge di provider — `HomeViewModel` legge il feed locale Offline, scaffali vuoti nascosti, nessun messaggio su provider/internet.
+## 2026-12-29 — Titolo Home fisso (niente saluto orario) (K21)
+
+- Rimosso il controllo sull'ora del giorno dalla Home: `Greeting` sostituito da `Title => "Home"`, binding XAML aggiornato.

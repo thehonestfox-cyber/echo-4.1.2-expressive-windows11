@@ -26,13 +26,8 @@ public sealed partial class HomeViewModel : ObservableObject
 
     public ObservableCollection<Shelf> Shelves { get; } = new();
 
-    /// <summary>Time-of-day greeting (Android home header parity).</summary>
-    public string Greeting { get; } = DateTime.Now.Hour switch
-    {
-        < 12 => "Good morning",
-        < 18 => "Good afternoon",
-        _ => "Good evening",
-    };
+    /// <summary>Page title (K21: fixed "Home"; time-of-day greeting removed).</summary>
+    public string Title => "Home";
 
     [RelayCommand]
     public async Task LoadAsync()
