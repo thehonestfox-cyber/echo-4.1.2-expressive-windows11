@@ -129,3 +129,6 @@
 - Tempi trascorso/totale sopra gli angoli del seek (formato `hh:mm:ss`), slider a filo bordo; reset della posizione a inizio traccia.
 - Trasporti centrati davvero (colonne simmetriche), bottoni ghost trasparenti come nel reference; shuffle solo azzurro quando attivo; volume ridotto a 64px; copertina 56px e titolo più grande.
 - Logo centrale: `app-logo.jpg` ora copiato nell'output (`CopyToOutputDirectory`) e caricato con URI file esplicita (trace in `startup-trace.log` in caso contrario).
+## 2026-12-29 — Tab Libreria: solo lineetta blu sotto la voce attiva (niente fondo)
+
+- Le tab della Libreria sono ora pulsanti ghost trasparenti generati da codice: etichetta + indicatore blu 24×3 centrato visibile solo sulla tab attiva (stile "Menu Item2" del crop utente), nessun background di selezione. Scroll orizzontale con molte tab.

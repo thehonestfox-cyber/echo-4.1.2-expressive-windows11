@@ -12,9 +12,13 @@
                            Visibility="{Binding ErrorText, Converter={StaticResource HasValueConv}}" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left"
                               Visibility="{Binding IsLoading, Converter={StaticResource BoolVisConv}}" />
-                <!-- Horizontal accent underline on the selected tab (SelectorBar);
-                     items are built in code-behind (SyncTabsBar). -->
-                <SelectorBar x:Name="TabsBar" SelectionChanged="TabsBar_SelectionChanged" Padding="0" Margin="0,-6,0,0" />
+                <!-- Tabs: transparent ghost buttons built in code-behind (SyncTabs);
+                     ONLY a small blue line under the active tab, no background
+                     (reference crop: "Menu Item2" style). Horizontal scroll on overflow. -->
+                <ScrollViewer HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled"
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="TabsPanel" Orientation="Horizontal" Spacing="20" />
+                </ScrollViewer>
                 <ListView ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>

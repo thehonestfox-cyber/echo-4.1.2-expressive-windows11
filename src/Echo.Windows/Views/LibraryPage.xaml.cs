@@ -13,41 +13,77 @@ public sealed partial class LibraryPage : Page
         InitializeComponent();
         ViewModel = App.Get<LibraryViewModel>();
         DataContext = ViewModel;
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LibraryViewModel.SelectedTab))
+                RefreshTabIndicators();
+        };
     }
 
-    private bool _syncingTabs;
+    private readonly List<(Border Indicator, TextBlock Label, Tab Tab)> _tabItems = new();
 
     protected override async void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         await ViewModel.LoadCommand.ExecuteAsync(null);
-        SyncTabsBar();
+        SyncTabs();
     }
 
-    /// <summary>Rebuilds SelectorBar items from ViewModel.Tabs and selects the current tab.</summary>
-    private void SyncTabsBar()
+    /// <summary>
+    /// Builds the tab row: transparent ghost buttons (label + indicator slot).
+    /// The active tab shows ONLY a small blue line under its label — no
+    /// background fill — matching the reference top-navigation style.
+    /// </summary>
+    private void SyncTabs()
     {
-        _syncingTabs = true;
-        try
+        TabsPanel.Children.Clear();
+        _tabItems.Clear();
+        var accent = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            global::Windows.UI.Color.FromArgb(255, 0x4F, 0xB3, 0xFF));
+        var transparent = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        foreach (var tab in ViewModel.Tabs)
         {
-            TabsBar.Items.Clear();
-            SelectorBarItem? selected = null;
-            foreach (var tab in ViewModel.Tabs)
+            var captured = tab;
+            var label = new TextBlock { Text = tab.Title, Opacity = 0.7 };
+            var indicator = new Border
             {
-                var item = new SelectorBarItem { Text = tab.Title, Tag = tab };
-                TabsBar.Items.Add(item);
-                if (tab == ViewModel.SelectedTab) selected = item;
-            }
-            TabsBar.SelectedItem = selected;
+                Width = 24,
+                Height = 3,
+                CornerRadius = new CornerRadius(2),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Background = accent,
+                Visibility = Visibility.Collapsed,
+            };
+            var content = new StackPanel { Spacing = 4 };
+            content.Children.Add(label);
+            content.Children.Add(indicator);
+            var button = new Button
+            {
+                Content = content,
+                Background = transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(4, 6, 4, 2),
+            };
+            button.Click += (_, _) =>
+            {
+                if (ViewModel.SelectedTab != captured)
+                    ViewModel.SelectedTab = captured; // LibraryViewModel reloads the tab on change
+            };
+            TabsPanel.Children.Add(button);
+            _tabItems.Add((indicator, label, tab));
         }
-        finally { _syncingTabs = false; }
+        RefreshTabIndicators();
     }
 
-    private void TabsBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    private void RefreshTabIndicators()
     {
-        if (_syncingTabs) return;
-        if (sender.SelectedItem is SelectorBarItem { Tag: Tab tab } && tab != ViewModel.SelectedTab)
-            ViewModel.SelectedTab = tab; // LibraryViewModel reloads the tab on change
+        foreach (var (indicator, label, tab) in _tabItems)
+        {
+            bool selected = tab == ViewModel.SelectedTab;
+            indicator.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            label.Opacity = selected ? 1.0 : 0.7;
+        }
     }
 
     private async void NewPlaylist_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
