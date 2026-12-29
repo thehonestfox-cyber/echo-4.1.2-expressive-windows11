@@ -10,15 +10,10 @@
                 <Button Content="New playlist" Click="NewPlaylist_Click" HorizontalAlignment="Right" />
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
-                <!-- Horizontal accent underline on the selected tab (SelectorBar),
-                     instead of the ListView vertical selection bar. -->
-                <SelectorBar ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
-                    <SelectorBar.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Title}" Padding="8,4" />
-                        </DataTemplate>
-                    </SelectorBar.ItemTemplate>
-                </SelectorBar>
+                <!-- Horizontal accent underline on the selected tab (SelectorBar);
+                     items are built in code-behind (SyncTabsBar) because this
+                     WinAppSDK SelectorBar has no ItemsSource/ItemTemplate. -->
+                <SelectorBar x:Name="TabsBar" SelectionChanged="TabsBar_SelectionChanged" />
                 <ListView ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>

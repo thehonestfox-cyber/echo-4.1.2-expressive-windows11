@@ -15,10 +15,39 @@ public sealed partial class LibraryPage : Page
         DataContext = ViewModel;
     }
 
+    private bool _syncingTabs;
+
     protected override async void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         await ViewModel.LoadCommand.ExecuteAsync(null);
+        SyncTabsBar();
+    }
+
+    /// <summary>Rebuilds SelectorBar items from ViewModel.Tabs and selects the current tab.</summary>
+    private void SyncTabsBar()
+    {
+        _syncingTabs = true;
+        try
+        {
+            TabsBar.Items.Clear();
+            SelectorBarItem? selected = null;
+            foreach (var tab in ViewModel.Tabs)
+            {
+                var item = new SelectorBarItem { Text = tab.Title, Tag = tab };
+                TabsBar.Items.Add(item);
+                if (tab == ViewModel.SelectedTab) selected = item;
+            }
+            TabsBar.SelectedItem = selected;
+        }
+        finally { _syncingTabs = false; }
+    }
+
+    private void TabsBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_syncingTabs) return;
+        if (sender.SelectedItem is SelectorBarItem { Tag: Tab tab } && tab != ViewModel.SelectedTab)
+            ViewModel.SelectedTab = tab; // LibraryViewModel reloads the tab on change
     }
 
     private async void NewPlaylist_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
