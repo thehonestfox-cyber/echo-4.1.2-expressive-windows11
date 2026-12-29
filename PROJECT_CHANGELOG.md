@@ -84,3 +84,11 @@
   - `Echo.Core.Tests` (xUnit).
 - Onestà di verifica: build Windows/MSIX/test NON eseguiti (sandbox Linux);
   vedi `docs/ECHO_TEST_REPORT.md` e `docs/ECHO_KNOWN_ISSUES.md`.
+
+## 2026-12-29 — Ricerca corretta + Spotify (account utente) via Combine
+
+- Fix ricerca: `SearchViewModel` carica TUTTE le tab dei provider (prima solo la prima = Offline, vuota); home unificata su tutti i provider; quick search aggregata.
+- Spotify: estensione metadata nativa (`SpotifyMetadataExtension`) — nessuna chiave inclusa: l'utente registra la propria app gratuita su developer.spotify.com, aggiunge il redirect `http://127.0.0.1:8765/callback` e incolla il Client ID in Echo → Estensioni → "Connect Spotify" (OAuth PKCE nel browser di sistema; refresh token DPAPI).
+- Nuova istanza `Combine (Spotify + YouTube Music)`: playlist/libreria Spotify, audio completo da YouTube Music (fallback anteprime Deezer 30s).
+- Pulsanti transport: glifi FontIcon E892/E893 al posto delle emoji (renderizzate come quadratini).
+- CI verde run `52599654336` (xUnit 29/29): `Echo-Windows-x64` 81.714.523 B, `Echo-Setup-x64` 53.983.373 B.

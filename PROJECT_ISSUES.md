@@ -67,3 +67,5 @@
   obbligatorio). Questo repo deve restare pubblico con sorgente completo;
   il codice Windows derivato deve essere concesso sotto gli stessi termini.
   Il sorgente nightly estratto NON è versionato (solo hash/analisi).
+
+- **K13 UPDATE (run `52599654336` GREEN, commit `eaa9afc`):** Search fixed — `SearchViewModel` now loads EVERY provider tab (was first/Offline only, hence empty results); home feed merges all providers; quick search aggregates all providers. **Spotify implemented** as metadata-only extension with user-supplied Client ID + OAuth 2.0 Authorization Code + PKCE (system browser, loopback redirect `http://127.0.0.1:8765/callback`, refresh token DPAPI-encrypted in `%LOCALAPPDATA%\Echo\spotify-refresh.dpapi`). `Combine (Spotify + YouTube Music)` instance added: Spotify identity/playlists, YTM full audio, Deezer 30s-preview fallback. Emoji transport buttons replaced with FontIcon glyphs (E892/E893). Tests 29/29.
