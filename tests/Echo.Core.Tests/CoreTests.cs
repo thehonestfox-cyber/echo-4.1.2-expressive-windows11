@@ -276,3 +276,146 @@ public class RadioBrowserExtensionTests
         Assert.Equal("radio-browser", t.ExtensionId);
     }
 }
+
+public class YoutubeMusicExtensionTests
+{
+    private const string SearchJson = """
+        {"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+          {"musicShelfRenderer":{"items":[
+            {"musicResponsiveListItemRenderer":{
+              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://x/s.jpg","width":60,"height":60},{"url":"https://x/l.jpg","width":544,"height":544}]}}},
+              "flexColumns":[
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Never Gonna Give You Up"}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song"},{"text":" • "},{"text":"Rick Astley","navigationEndpoint":{"browseEndpoint":{"browseId":"UCuAXrfaB0YJ59O8_lTgYlA"}}}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Whenever You Need Somebody","navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb123"}}}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3:33"}]}}}
+              ],
+              "navigationEndpoint":{"watchEndpoint":{"videoId":"dQw4w9WgXcQ"}}
+            }}
+          ]}}
+        ]}}}]}}}
+        """;
+
+    [Fact]
+    public void ParseSearchJson_MapsVideoTitleArtistAlbumDuration()
+    {
+        var tracks = YoutubeMusicExtension.ParseSearchJson(SearchJson);
+        var t = Assert.Single(tracks);
+        Assert.Equal("ytmusic:dQw4w9WgXcQ", t.Id);
+        Assert.Equal("Never Gonna Give You Up", t.Title);
+        Assert.Equal("Rick Astley", Assert.Single(t.Artists).Title);
+        Assert.Equal("Whenever You Need Somebody", t.Album!.Title);
+        Assert.Equal(213_000, t.DurationMs);
+        Assert.Equal("https://x/l.jpg", t.Cover);
+        Assert.Equal("ytmusic", t.ExtensionId);
+    }
+
+    private const string PlayerJson = """
+        {"streamingData":{"adaptiveFormats":[
+          {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","url":"https://x/a140.m4a"},
+          {"itag":251,"mimeType":"audio/webm; codecs=\"opus\"","url":"https://x/a251.webm"},
+          {"itag":18,"mimeType":"video/mp4","url":"https://x/v18.mp4"}
+        ]},
+        "videoDetails":{"videoId":"dQw4w9WgXcQ","title":"Never Gonna Give You Up","lengthSeconds":"213","author":"Rick Astley","thumbnail":{"thumbnails":[{"url":"https://x/t.jpg"}]}}}
+        """;
+
+    [Fact]
+    public void ParsePlayerAudioUrl_PrefersItag251DirectUrl()
+    {
+        Assert.Equal("https://x/a251.webm", YoutubeMusicExtension.ParsePlayerAudioUrl(PlayerJson, "dQw4w9WgXcQ"));
+    }
+
+    [Fact]
+    public void ParsePlayerAudioUrl_CipheredOnly_ThrowsWithExplanation()
+    {
+        const string ciphered = """
+            {"streamingData":{"adaptiveFormats":[
+              {"itag":251,"mimeType":"audio/webm; codecs=\"opus\"","signatureCipher":"s=ABC&sp=sig&url=https://x/ciphered"}
+            ]}}
+            """;
+        var ex = Assert.Throws<Echo.Core.Clients.EchoException>(
+            () => YoutubeMusicExtension.ParsePlayerAudioUrl(ciphered, "dQw4w9WgXcQ"));
+        Assert.Contains("ciphered", ex.Message);
+    }
+
+    [Fact]
+    public void ParsePlayerDetails_MapsTitleAuthorDuration()
+    {
+        var t = YoutubeMusicExtension.ParsePlayerDetails(PlayerJson, "dQw4w9WgXcQ");
+        Assert.Equal("Never Gonna Give You Up", t.Title);
+        Assert.Equal(213_000, t.DurationMs);
+        Assert.Equal("Rick Astley", Assert.Single(t.Artists).Title);
+    }
+}
+
+public class CombineExtensionTests
+{
+    private sealed class FakeMetadata : Echo.Core.Clients.IMusicExtensionClient
+    {
+        public static readonly Track MetaTrack = new()
+        {
+            Id = "deezer:track:42",
+            Title = "Song Title (feat. Guest)",
+            Artists = new List<Artist> { new() { Id = "deezer:artist:7", Title = "The Singer" } },
+            Streamables = new List<Streamable> { new("https://preview.example/30s.mp3", 0, StreamableMediaType.Server) },
+            Extras = new Dictionary<string, string> { ["extension_id"] = "deezer-preview" },
+        };
+
+        public ExtensionMetadata Metadata { get; } = new() { Id = "deezer-preview", Name = "FakeDeezer", Type = ExtensionType.Music };
+        public bool SupportsSearchFeed => true;
+        public Task<Track> LoadTrack(string id) => Task.FromResult(MetaTrack);
+    }
+
+    private sealed class FakeAudio : Echo.Core.Clients.IMusicExtensionClient
+    {
+        public ExtensionMetadata Metadata { get; } = new() { Id = "ytmusic", Name = "FakeYT", Type = ExtensionType.Music };
+        public bool SupportsQuickSearch => true;
+        public bool SupportsSearchFeed => true;
+
+        public Task<IReadOnlyList<QuickSearchItem>> LoadQuickSearch(string query) =>
+            Task.FromResult<IReadOnlyList<QuickSearchItem>>(
+                new[] { new QuickSearchItem("ytmusic:vid1", "Song Title", null, "The Singer") });
+
+        public Task<Track> LoadTrack(string id) => Task.FromResult(new Track
+        {
+            Id = id,
+            Title = "Song Title",
+            Streamables = new List<Streamable> { new(id, 0, StreamableMediaType.Server) },
+            Extras = new Dictionary<string, string> { ["extension_id"] = "ytmusic" },
+        });
+
+        public Task<LoadedStreamable> LoadStreamableMedia(Streamable streamable) =>
+            Task.FromResult(new LoadedStreamable(
+                StreamableMediaType.Server,
+                new[] { new StreamableSource("https://audio.example/full.mp3") }));
+    }
+
+    [Fact]
+    public async Task LoadTrack_PreservesMetadataIdentityAndReplacesStream()
+    {
+        var combine = new CombineExtension(new FakeMetadata(),
+            new Echo.Core.Clients.IMusicExtensionClient[] { new FakeAudio() });
+        var track = await combine.LoadTrack("deezer:track:42");
+        Assert.Equal("deezer:track:42", track.Id); // identity preserved
+        Assert.Equal("combine", track.ExtensionId);
+        Assert.Equal("https://preview.example/30s.mp3", track.Extras["combine_original_stream"]);
+        Assert.Equal("deezer:track:42", Assert.Single(track.Streamables).Id); // metadata id, NOT preview url
+    }
+
+    [Fact]
+    public async Task LoadStreamableMedia_MatchesViaAudioProviderIgnoringFeat()
+    {
+        var combine = new CombineExtension(new FakeMetadata(),
+            new Echo.Core.Clients.IMusicExtensionClient[] { new FakeAudio() });
+        var transformed = await combine.LoadTrack("deezer:track:42");
+        var loaded = await combine.LoadStreamableMedia(transformed.Streamables[0]);
+        Assert.Equal("https://audio.example/full.mp3", Assert.Single(loaded.Sources).Url);
+    }
+
+    [Fact]
+    public void NormalizeTitle_StripsFeatAndDiacritics()
+    {
+        Assert.Equal("song title", CombineExtension.NormalizeTitle("Song Title (feat. Guest)"));
+        Assert.Equal("beyonce song", CombineExtension.NormalizeTitle("Beyoncé Song [ft. Jay-Z]"));
+    }
+}

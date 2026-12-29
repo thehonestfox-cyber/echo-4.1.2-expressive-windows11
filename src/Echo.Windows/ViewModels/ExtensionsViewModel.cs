@@ -17,9 +17,12 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly ItunesPreviewExtension? _itunes;
     private readonly DeezerPreviewExtension? _deezer;
     private readonly RadioBrowserExtension? _radio;
+    private readonly YoutubeMusicExtension? _ytmusic;
+    private readonly CombineExtension? _combine;
 
     public ExtensionsViewModel(ExtensionManager manager, OfflineExtensionClient offline, UnifiedExtensionClient unified,
-        ItunesPreviewExtension? itunes = null, DeezerPreviewExtension? deezer = null, RadioBrowserExtension? radio = null)
+        ItunesPreviewExtension? itunes = null, DeezerPreviewExtension? deezer = null, RadioBrowserExtension? radio = null,
+        YoutubeMusicExtension? ytmusic = null, CombineExtension? combine = null)
     {
         _manager = manager;
         _offline = offline;
@@ -27,6 +30,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _itunes = itunes;
         _deezer = deezer;
         _radio = radio;
+        _ytmusic = ytmusic;
+        _combine = combine;
         Refresh();
     }
 
@@ -46,6 +51,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         if (_itunes is not null) Builtin.Add(_itunes.Metadata);
         if (_deezer is not null) Builtin.Add(_deezer.Metadata);
         if (_radio is not null) Builtin.Add(_radio.Metadata);
+        if (_ytmusic is not null) Builtin.Add(_ytmusic.Metadata);
+        if (_combine is not null) Builtin.Add(_combine.Metadata);
         _manager.Discover();
     }
 

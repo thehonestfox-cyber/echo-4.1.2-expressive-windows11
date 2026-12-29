@@ -55,7 +55,11 @@ public partial class App : Application
         var itunes = new ItunesPreviewExtension();
         var deezer = new DeezerPreviewExtension();
         var radio = new RadioBrowserExtension();
-        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes, deezer, radio });
+        var ytmusic = new YoutubeMusicExtension();
+        // Combine (native port of dutixlf/echo-combine-extension): Deezer
+        // metadata + YouTube Music audio streams.
+        var combine = new CombineExtension(deezer, new IMusicExtensionClient[] { ytmusic });
+        unified.SetMusicExtensions(new IMusicExtensionClient[] { offline, itunes, deezer, radio, ytmusic, combine });
 
         var extensions = new ExtensionManager();
         extensions.Discover();
@@ -76,7 +80,7 @@ public partial class App : Application
         // otherwise local file path (Offline), otherwise first music extension.
         player.StreamResolver = async track =>
         {
-            var allExtensions = new IMusicExtensionClient[] { offline, itunes, deezer, radio };
+            var allExtensions = new IMusicExtensionClient[] { offline, itunes, deezer, radio, ytmusic, combine };
             if (!string.IsNullOrEmpty(track.ExtensionId) && track.ExtensionId != "unified")
             {
                 var owner = allExtensions.FirstOrDefault(e => e.Metadata.Id == track.ExtensionId);
@@ -110,6 +114,8 @@ public partial class App : Application
         services.AddSingleton(itunes);
         services.AddSingleton(deezer);
         services.AddSingleton(radio);
+        services.AddSingleton(ytmusic);
+        services.AddSingleton(combine);
         services.AddSingleton(extensions);
         services.AddSingleton(downloads);
         services.AddSingleton(player);
