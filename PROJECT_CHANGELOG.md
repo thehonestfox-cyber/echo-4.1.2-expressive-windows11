@@ -1,5 +1,23 @@
 # PROJECT_CHANGELOG
 
+## 2026-12-29 — Estensioni native YouTube Music + Combine (Deezer+YTM)
+
+- `YoutubeMusicExtension`: client InnerTube WEB_REMIX (ricerca con parser
+  tollerante dei musicResponsiveListItemRenderer, browse album/artista,
+  player per dettagli e selezione formato audio diretto itag 251/140...).
+  I formati solo cifrati producono un errore esplicito (serve signature
+  deciphering / PO token di YouTube): niente falsi successi.
+- `CombineExtension`: porting nativo della logica di
+  dutixlf/echo-combine-extension — provider metadata (Deezer) per
+  ricerca/feed/dettagli/azioni libreria, provider audio (YouTube Music)
+  per gli stream; matching con normalizzazione titoli (rimozione
+  feat/ft, diacritici), identità del brano metadata preservata, stream
+  del metadata provider mai risolti. Pairing fisso Deezer+YTM (l'originale
+  Android è configurabile via settings).
+- Cablati in App (DI + Unified + risoluzione stream) e nella pagina
+  Estensioni. Test: +7 parser/combine (25/25 verdi in CI).
+  Spotify non inclusa: richiede credenziali OAuth personali (vedi K13).
+
 ## 2026-12-29 — Title bar drag fix + nuove estensioni builtin (Deezer, Radio Browser)
 
 - `MainWindow`: regione di trascinamento ristretta alla striscia `AppTitleBar`

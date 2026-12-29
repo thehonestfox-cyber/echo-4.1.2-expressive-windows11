@@ -40,6 +40,16 @@
 - **K12 — Title bardrag su tutta la finestra (RISOLTO):** `SetTitleBar(NavView)`
   rendeva draggabile l'intera finestra; ora la regione di trascinamento è solo
   la striscia dedicata `AppTitleBar` (48px). Doppio clic solo lì massimizza.
+- **K13 — Combine/Spotify/YouTube Music (richiesti da dutixlf/echo-combine-extension):**
+  il repo distribuisce pacchetti `.eapk` Android (DEX) — non caricabili su
+  Windows. Implementati equivalenti nativi Windows: `YoutubeMusicExtension`
+  (InnerTube: ricerca/album/artisti/player; stream diretti itag 251/140...
+  quando disponibili — formati ciphered/PO-token segnalati esplicitamente)
+  e `CombineExtension` (porting della logica Android: metadata Deezer +
+  audio YouTube Music con matching titoli normalizzati, identità metadata
+  preservata, stream metadata scartati). **Spotify non implementata**: API
+  senza credenziali inesistente (richiede app registrata dall'utente +
+  login OAuth; le preview sono state rimosse da Spotify nel 2024).
 - **K8-bis — `XamlCompiler.exe` (net472) esce 1 in silenzio su windows-2022**
   quando lanciato dall'Exec della dotnet CLI: la build WinUI usa **VS2022
   MSBuild.exe** (compilatore XAML in-process), che inoltre riporta gli errori
