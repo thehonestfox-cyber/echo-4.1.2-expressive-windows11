@@ -175,6 +175,31 @@ jobs:
             if ($excerptCount -ge 25) { break }
           }
           Write-Host "Emitted $excerptCount log excerpt annotations"
+          # WinAppSDK XamlCompiler writes diagnostics to output.json (input.json/output.json protocol)
+          $objDir = "src\Echo.Windows\obj\x64\Release\net8.0-windows10.0.19041.0\win-x64"
+          if (Test-Path $objDir) {
+            $names = (Get-ChildItem $objDir -File | Select-Object -ExpandProperty Name) -join ', '
+            if ($names.Length -gt 800) { $names = $names.Substring(0, 800) }
+            Write-Host "::error title=XamlCompiler obj dir contents::$names"
+            $outJson = Join-Path $objDir "output.json"
+            if (Test-Path $outJson) {
+              $content = Get-Content $outJson -Raw
+              $content = $content -replace '[\r\n]+', ' '
+              if ($content.Length -gt 3500) { $content = $content.Substring(0, 3500) }
+              Write-Host "::error title=XamlCompiler output.json::$content"
+            } else {
+              Write-Host "::error title=XamlCompiler output.json::output.json not found in $objDir"
+            }
+            $inJson = Join-Path $objDir "input.json"
+            if (Test-Path $inJson) {
+              $inContent = Get-Content $inJson -Raw
+              $inContent = $inContent -replace '[\r\n]+', ' '
+              if ($inContent.Length -gt 1500) { $inContent = $inContent.Substring(0, 1500) }
+              Write-Host "::error title=XamlCompiler input.json::$inContent"
+            }
+          } else {
+            Write-Host "::error title=XamlCompiler obj dir::$objDir not found"
+          }
           # Last: tail of the windows build log (usually contains the real cause)
           if (Test-Path "logs\build-windows.log") {
             $tail = Get-Content "logs\build-windows.log" -Tail 25
