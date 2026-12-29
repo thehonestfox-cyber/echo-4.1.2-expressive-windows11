@@ -19,6 +19,10 @@ public sealed partial class HomeViewModel : ObservableObject
     {
         _unified = unified;
         _player = player;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SelectedSort)) _ = LoadAsync();
+        };
     }
 
     [ObservableProperty] private bool _isLoading;
@@ -70,7 +74,6 @@ public sealed partial class HomeViewModel : ObservableObject
         _ => shelves,
     };
 
-    partial void OnSelectedSortChanged(string value) => _ = LoadAsync();
 
     [RelayCommand]
     private async Task PlayTrack(Track? track)

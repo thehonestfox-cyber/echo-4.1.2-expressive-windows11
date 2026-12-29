@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -72,44 +73,14 @@ public sealed partial class SettingsService : ObservableObject
     public string FilePath => _filePath;
     public IReadOnlyDictionary<string, JsonElement> Raw => _raw;
 
-    partial void OnThemeChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnAmoledChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnBigCoverChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnCustomThemeChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnColorChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnBackAnimChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnBgGradientChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnNavbarGradientChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnDynamicPlayerChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnPlayerAppColorChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnScrollBarChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnAnimationsChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnSharedElementChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnShowBackgroundChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnStreamQualityChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnUnmeteredStreamQualityChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnCacheSizeChanged(int value) { if (!_suppressSave) Save(); }
-    partial void OnSkipSilenceChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnClosePlayerChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnOffloadChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnKeepQueueChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnAutoStartRadioChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnPlaybackSpeedChanged(double value) { if (!_suppressSave) Save(); }
-    partial void OnChangePitchChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnBassBoostChanged(int value) { if (!_suppressSave) Save(); }
-    partial void OnGlobalFxChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnCustomEffectsChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnCheckForUpdatesChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnLanguageChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnLastExtensionChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnLastLyricsClientChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnRefreshLibraryOnReloadChanged(bool value) { if (!_suppressSave) Save(); }
-    partial void OnDurationFilterChanged(int value) { if (!_suppressSave) Save(); }
-    partial void OnBlacklistFoldersChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnBlacklistFolderKeywordsChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnArtistExclusionsChanged(string value) { if (!_suppressSave) Save(); }
-    partial void OnShowTabsChanged(bool value) { if (!_suppressSave) Save(); }
-    // Every property setter persists immediately (SharedPreferences parity).
+    /// <summary>Autosave: every observable property change persists immediately
+    /// (suppressed while loading/initializing via _suppressSave).</summary>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (!_suppressSave) Save();
+    }
+
     public void Save()
     {
         lock (_lock)

@@ -29,6 +29,12 @@ public sealed partial class PlayerViewModel : ObservableObject
         _player.PlayStateChanged += playing => Run(() => IsPlaying = playing);
         _player.PositionChanged += pos => Run(() => { PositionText = Format(pos); PositionSeconds = pos.TotalSeconds; });
         _player.ErrorOccurred += msg => Run(() => ErrorText = msg);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CurrentTrack)) OnCurrentTrackPropertyChanged();
+            else if (e.PropertyName == nameof(Speed)) _player.QueueSettingsSpeed = Speed;
+            else if (e.PropertyName == nameof(SleepSelection)) ApplySleep(SleepSelection);
+        };
     }
 
     private void Run(Action action)
@@ -61,13 +67,13 @@ public sealed partial class PlayerViewModel : ObservableObject
     public string Artist => CurrentTrack?.Artists.FirstOrDefault()?.Title ?? "";
     public string AlbumTitle => CurrentTrack?.Album?.Title ?? "";
 
-    partial void OnCurrentTrackChanged(Track? value)
+    private void OnCurrentTrackPropertyChanged()
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Artist));
         OnPropertyChanged(nameof(AlbumTitle));
-        DurationText = value?.DurationMs is { } d ? Format(TimeSpan.FromMilliseconds(d)) : "0:00";
-        DurationSeconds = value?.DurationMs is { } dd ? dd / 1000.0 : Math.Max(1, _player.Duration.TotalSeconds);
+        DurationText = CurrentTrack?.DurationMs is { } d ? Format(TimeSpan.FromMilliseconds(d)) : "0:00";
+        DurationSeconds = CurrentTrack?.DurationMs is { } dd ? dd / 1000.0 : Math.Max(1, _player.Duration.TotalSeconds);
         Shuffle = _player.Queue.Shuffle;
         Repeat = _player.Queue.Repeat;
     }
@@ -106,8 +112,6 @@ public sealed partial class PlayerViewModel : ObservableObject
     [RelayCommand]
     private void SeekToPosition() => _player.Seek(TimeSpan.FromSeconds(PositionSeconds));
 
-    partial void OnSpeedChanged(double value) => _player.QueueSettingsSpeed = value;
-    partial void OnSleepSelectionChanged(string value) => ApplySleep(value);
 
     private void ApplySleep(string value)
     {

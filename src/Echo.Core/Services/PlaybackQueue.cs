@@ -29,7 +29,16 @@ public sealed partial class PlaybackQueue : ObservableObject
     /// <summary>Raised on any queue mutation (used to persist queue.json, F06 keep-queue parity).</summary>
     public event Action? QueueChanged;
 
-    partial void OnCurrentIndexChanged(int value) => CurrentChanged?.Invoke(Current);
+    public PlaybackQueue()
+    {
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CurrentIndex)) CurrentChanged?.Invoke(Current);
+            else if (e.PropertyName == nameof(Shuffle)) { RebuildShuffle(); QueueChanged?.Invoke(); }
+            else if (e.PropertyName == nameof(Repeat)) QueueChanged?.Invoke();
+        };
+    }
+
 
     public void SetQueue(IReadOnlyList<Track> tracks, int startIndex = 0)
     {
@@ -110,8 +119,8 @@ public sealed partial class PlaybackQueue : ObservableObject
     public bool MovePrevious() { var p = PreviousIndex(); if (p is null) return false; CurrentIndex = p.Value; return true; }
     public void JumpTo(int index) { if (index >= 0 && index < _queue.Count) CurrentIndex = index; }
 
-    partial void OnShuffleChanged(bool value) { RebuildShuffle(); QueueChanged?.Invoke(); }
-    partial void OnRepeatChanged(RepeatMode value) => QueueChanged?.Invoke();
+    // (Shuffle/Repeat/CurrentIndex side-effects are wired in the constructor
+    // via PropertyChanged — see below.)
 
     private void RebuildShuffle()
     {

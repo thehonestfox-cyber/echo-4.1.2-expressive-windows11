@@ -24,6 +24,14 @@ public sealed partial class MediaDetailsViewModel : ObservableObject
         _offline = offline;
         _player = player;
         _downloads = downloads;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Item))
+            {
+                OnPropertyChanged(nameof(Title));
+                OnPropertyChanged(nameof(Subtitle));
+            }
+        };
     }
 
     [ObservableProperty] private EchoMediaItem? _item;
@@ -37,12 +45,6 @@ public sealed partial class MediaDetailsViewModel : ObservableObject
     public ObservableCollection<Playlist> Playlists { get; } = new();
     public string Title => Item?.Title ?? "";
     public string Subtitle => Item?.Subtitle ?? Item?.Description ?? "";
-
-    partial void OnItemChanged(EchoMediaItem? value)
-    {
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Subtitle));
-    }
 
     public async Task LoadAsync(EchoMediaItem item)
     {
