@@ -228,14 +228,17 @@ public class UnifiedRobustnessTests
     }
 
     [Fact]
-    public async Task HomeFeed_ProviderJsonFailure_DegradesToErrorShelf()
+    public async Task HomeFeed_IgnoresMusicExtensions_LocalOnly()
     {
         using var unified = MakeUnified();
         var feed = await unified.LoadHomeFeed();
         var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
         var shelves = await data.PagedData.LoadAll();
-        Assert.Contains(shelves, s => s.Kind == ShelfKind.Error && (s.Message ?? "").Contains("Broken"));
-        Assert.Contains(shelves, s => s.Title == "Prov songs");
+        // K20: no provider checking/merging in Home -- music extensions set
+        // on Unified are ignored; only local DB shelves (liked/history/
+        // downloads, empty here) are returned, with no error shelf.
+        Assert.DoesNotContain(shelves, s => s.Kind == ShelfKind.Error);
+        Assert.DoesNotContain(shelves, s => s.Title == "Prov songs");
     }
 
 

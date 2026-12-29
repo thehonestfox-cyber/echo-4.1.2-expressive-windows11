@@ -143,3 +143,7 @@
 ## 2026-12-29 — Ripristinati pulsanti Estensioni/Impostazioni (pagine vuote) (K19)
 
 - Corretto K18: tornano le voci di navigazione Estensioni e Impostazioni in basso; le pagine esistono ma sono vuote all'interno (contenuti rimossi dal codice, da rifare da zero). Provider/connessioni restano rimossi.
+## 2026-12-29 — Search interna e provider nella Home rimossi (K20)
+
+- Pagina Search svuotata nel codice (placeholder con titolo; pulsante nel menu invariato), `SearchViewModel` e API di ricerca (feed/quick search) rimossi da Core e interfaccia.
+- Home: nessuna verifica/merge di provider — `HomeViewModel` legge il feed locale Offline, scaffali vuoti nascosti, nessun messaggio su provider/internet.

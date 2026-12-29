@@ -47,7 +47,6 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
     public ExtensionMetadata Metadata { get; }
     public bool SupportsHomeFeed => true;
     public bool SupportsLibraryFeed => true;
-    public bool SupportsSearchFeed => true;
     public bool SupportsRadio => true;
     public bool SupportsLike => true;
     public bool SupportsSave => true;
@@ -194,74 +193,8 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         finally { _gate.Release(); }
     }
 
-    // --- Feeds: delegate to first supporting extension, else local shelves ---
-    private IMusicExtensionClient? Delegate(string feature) => _musicExtensions.FirstOrDefault(e =>
-        feature switch
-        {
-            "home" => e.SupportsHomeFeed, "library" => e.SupportsLibraryFeed,
-            "search" => e.SupportsSearchFeed, _ => false,
-        });
-
-    public Task<Feed<Shelf>> LoadHomeFeed()
-    {
-        var exts = _musicExtensions
-            .Where(e => e.SupportsHomeFeed && e.Metadata.Id != UnifiedId).ToList();
-        if (exts.Count == 0) return Task.FromResult(LocalHomeFeed());
-        // Merge every provider's home shelves into one feed (per-provider
-        // failures degrade to an error shelf, never a blank home).
-        return Task.FromResult(new Feed<Shelf>(
-            new[] { new Tab("home", "Home") },
-            async _ => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
-            {
-                var shelves = new List<Shelf>();
-                var seen = new HashSet<string>();
-                foreach (var ext in exts)
-                {
-                    try
-                    {
-                        var feed = await ext.LoadHomeFeed();
-                        var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
-                        foreach (var shelf in await data.PagedData.LoadAll())
-                        {
-                            bool empty = shelf.Kind != ShelfKind.Error
-                                && (shelf.Tracks is null || shelf.Tracks.Count == 0)
-                                && (shelf.Items is null || shelf.Items.Count == 0);
-                            if (empty) continue;
-                            var key = shelf.Title + "|" + (shelf.Tracks?.FirstOrDefault()?.Id
-                                ?? shelf.Items?.FirstOrDefault()?.Id ?? "");
-                            if (seen.Add(key)) shelves.Add(shelf);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Providers may fail with non-Echo errors too (e.g.
-                        // JsonException on an HTML block page): degrade to
-                        // an error shelf instead of blanking the whole home.
-                        shelves.Add(Shelf.Error($"{ext.Metadata.Name}: {ex.Message}"));
-                    }
-                }
-                if (shelves.Count == 0)
-                    shelves.Add(Shelf.Error("No home content from any provider (check the internet connection)"));
-                return (IReadOnlyList<Shelf>)shelves;
-            }))));
-    }
-
-    /// <summary>Aggregates quick search across every supporting extension.</summary>
-    public async Task<IReadOnlyList<QuickSearchItem>> LoadQuickSearch(string query)
-    {
-        var results = new List<QuickSearchItem>();
-        var seen = new HashSet<string>();
-        foreach (var ext in _musicExtensions.Where(e => e.SupportsQuickSearch && e.Metadata.Id != UnifiedId))
-        {
-            try
-            {
-                foreach (var item in await ext.LoadQuickSearch(query))
-                    if (seen.Add(item.Id + "|" + item.Title)) results.Add(item);
-            }
-            catch (Exception) { /* per-provider failures are non-fatal */ }
-        }
-        return results;
-    }
+    // --- Feeds (local only: no provider checks, merging or delegation) ---
+    public Task<Feed<Shelf>> LoadHomeFeed() => Task.FromResult(LocalHomeFeed());
 
     public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(
         new[]
@@ -286,13 +219,17 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
 
     private Feed<Shelf> LocalHomeFeed() => new(
         new[] { new Tab("home", "Home") },
-        _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () => new[]
+        _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
         {
-            Shelf.ListsOfTracks("Liked songs", await GetFlaggedTracks("liked")),
-            Shelf.ListsOfTracks("Recently played", await GetHistory()),
-            Shelf.ListsOfTracks("Downloads", await GetDownloads()),
+            var shelves = new List<Shelf>();
+            var liked = await GetFlaggedTracks("liked");
+            if (liked.Count > 0) shelves.Add(Shelf.ListsOfTracks("Liked songs", liked));
+            var history = await GetHistory();
+            if (history.Count > 0) shelves.Add(Shelf.ListsOfTracks("Recently played", history));
+            var downloads = await GetDownloads();
+            if (downloads.Count > 0) shelves.Add(Shelf.ListsOfTracks("Downloads", downloads));
+            return (IReadOnlyList<Shelf>)shelves;
         }))));
-
     private async Task<IReadOnlyList<Track>> GetHistory()
     {
         await _gate.WaitAsync();
@@ -331,35 +268,6 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
         finally { _gate.Release(); }
     }
 
-    public async Task<Feed<Shelf>> LoadSearchFeed(string query)
-    {
-        var exts = _musicExtensions
-            .Where(e => e.SupportsSearchFeed && e.Metadata.Id != UnifiedId).ToList();
-        if (exts.Count == 0)
-        {
-            var liked = await GetFlaggedTracks("liked");
-            var hits = liked.Where(t => t.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
-            return new Feed<Shelf>(new[] { new Tab("all", query) },
-                _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(
-                    () => Task.FromResult<IReadOnlyList<Shelf>>(new[] { Shelf.ListsOfTracks("Songs", hits) })))));
-        }
-        // One tab per extension (mirrors Android Unified aggregating every music extension).
-        var tabs = exts.Select(e => new Tab(e.Metadata.Id, e.Metadata.Name)).ToList();
-        return new Feed<Shelf>(tabs, async tab =>
-        {
-            var ext = exts.FirstOrDefault(e => tab is null || e.Metadata.Id == tab.Id) ?? exts[0];
-            try
-            {
-                var feed = await ext.LoadSearchFeed(query);
-                return await feed.GetPagedData(feed.Tabs.FirstOrDefault());
-            }
-            catch (Exception ex)
-            {
-                return new FeedData<Shelf>(new PagedData<Shelf>.Single(
-                    () => Task.FromResult<IReadOnlyList<Shelf>>(new[] { Shelf.Error(ex.Message) })));
-            }
-        });
-    }
 
     /// <summary>Delegates to the owning/first extension that can load the track (F06).</summary>
     public async Task<Track> LoadTrack(string id)

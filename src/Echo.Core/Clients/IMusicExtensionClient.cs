@@ -29,8 +29,6 @@ public interface IMusicExtensionClient
     ExtensionMetadata Metadata { get; }
     bool SupportsHomeFeed => false;
     bool SupportsLibraryFeed => false;
-    bool SupportsSearchFeed => false;
-    bool SupportsQuickSearch => false;
     bool SupportsLogin => false;
     bool SupportsRadio => false;
     bool SupportsLyrics => false;
@@ -44,9 +42,6 @@ public interface IMusicExtensionClient
 
     Task<Feed<Shelf>> LoadHomeFeed() => throw ClientException.NotSupported("HomeFeed");
     Task<Feed<Shelf>> LoadLibraryFeed() => throw ClientException.NotSupported("LibraryFeed");
-    Task<Feed<Shelf>> LoadSearchFeed(string query) => throw ClientException.NotSupported("SearchFeed");
-    Task<IReadOnlyList<QuickSearchItem>> LoadQuickSearch(string query) =>
-        throw ClientException.NotSupported("QuickSearch");
 
     Task<Track> LoadTrack(string id) => throw ClientException.NotSupported("Track");
     Task<LoadedStreamable> LoadStreamableMedia(Streamable streamable) =>

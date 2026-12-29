@@ -113,7 +113,6 @@ public partial class App : Application
         services.AddSingleton(player);
         services.AddTransient<ViewModels.PlayerViewModel>();
         services.AddTransient<ViewModels.HomeViewModel>();
-        services.AddTransient<ViewModels.SearchViewModel>();
         services.AddTransient<ViewModels.MediaDetailsViewModel>();
         services.AddTransient<ViewModels.DownloadsViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();

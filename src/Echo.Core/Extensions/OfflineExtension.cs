@@ -40,8 +40,6 @@ public sealed class OfflineExtensionClient : IMusicExtensionClient
     public ExtensionMetadata Metadata { get; }
     public bool SupportsHomeFeed => true;
     public bool SupportsLibraryFeed => true;
-    public bool SupportsSearchFeed => true;
-    public bool SupportsQuickSearch => true;
     public bool SupportsRadio => true;
     public bool SupportsDownload => false;
     public bool SupportsPlaylistEdit => true;
@@ -150,14 +148,6 @@ public sealed class OfflineExtensionClient : IMusicExtensionClient
         new[] { new Tab("songs", "Songs"), new Tab("albums", "Albums"), new Tab("artists", "Artists"),
                 new Tab("recently_added", "Recently added"), new Tab("playlists", "Playlists") },
         tab => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(() => Task.FromResult<IReadOnlyList<Shelf>>(TabShelves(tab?.Id ?? "songs")))))));
-    public Task<Feed<Shelf>> LoadSearchFeed(string query) => Task.FromResult(new Feed<Shelf>(
-        new[] { new Tab("all", query) },
-        _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(
-            () => Task.FromResult<IReadOnlyList<Shelf>>(new[] { Shelf.ListsOfTracks("Songs", SearchTracks(query)) }))))));
-    public Task<IReadOnlyList<QuickSearchItem>> LoadQuickSearch(string query) =>
-        Task.FromResult<IReadOnlyList<QuickSearchItem>>(
-            SearchTracks(query).Take(10).Select(t => new QuickSearchItem(t.Id, t.Title, t.Cover, t.Subtitle)).ToList());
-
     private Feed<Shelf> HomeFeed() => new(
         new[] { new Tab("home", "Home") },
         _ => Task.FromResult(new FeedData<Shelf>(new PagedData<Shelf>.Single(() => Task.FromResult<IReadOnlyList<Shelf>>(new[]

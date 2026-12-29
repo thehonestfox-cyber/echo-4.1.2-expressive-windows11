@@ -36,8 +36,6 @@ public sealed record Shelf(
     public static Shelf LoginRequired() => new(ShelfKind.LoginRequired, Message: "Login required");
 }
 
-public sealed record QuickSearchItem(string Id, string Title, string? Cover = null, string? Subtitle = null);
-
 public sealed record Lyrics(
     IReadOnlyList<LyricsLine> Lines,
     string? SourceExtensionId = null)
