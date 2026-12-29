@@ -138,32 +138,45 @@ jobs:
           function Emit-Err($title, $text) {
             $text = ($text -replace '[\r\n]+', ' ').Trim()
             if ($text.Length -gt 3000) { $text = $text.Substring(0, 3000) }
-            Write-Host "::error title=$title::$text"
+            if ($text.Length -eq 0) { $text = '(empty)' }
+            Write-Host "::error title=XCDIAG-$title::$text"
           }
           $objDir = "src\Echo.Windows\obj\x64\Release\net8.0-windows10.0.19041.0\win-x64"
-          $pkgRoot = "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk"
-          $pkg = Get-ChildItem $pkgRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
-          if (-not $pkg) { Emit-Err "XamlCompiler diag" "microsoft.windowsappsdk package not found under $pkgRoot"; exit 0 }
-          $tools = Join-Path $pkg.FullName "tools"
-          $listing = (Get-ChildItem $tools -Recurse -File -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.FullName.Substring($pkg.FullName.Length) }) -join '; '
-          Emit-Err "WinAppSDK package=$($pkg.Name) tools listing" $listing
           $in = Join-Path $objDir "input.json"
-          if (-not (Test-Path $in)) { Emit-Err "XamlCompiler diag" "input.json missing ($in) - build did not reach XAML pass"; exit 0 }
-          $out = Join-Path $objDir "output-manual.json"
-          $exe = Join-Path $tools "net472\XamlCompiler.exe"
-          if (Test-Path $exe) {
-            $pathBak = $env:PATH
-            $o = & $exe $in $out 2>&1 | Out-String
-            Emit-Err "manual net472 XamlCompiler (exit $LASTEXITCODE)" $o
-            if (Test-Path $out) { Emit-Err "manual net472 output.json" (Get-Content $out -Raw) }
+          if (-not (Test-Path $in)) { Emit-Err "input-json-missing" "input.json not found at $in"; exit 0 }
+          # 1) Verify every reference assembly listed in input.json actually exists
+          $json = Get-Content $in -Raw | ConvertFrom-Json
+          $missing = @()
+          $total = 0
+          foreach ($ref in $json.ReferenceAssemblies) {
+            $total++
+            if (-not (Test-Path $ref.FullPath)) { $missing += $ref.FullPath }
           }
-          $dll = Join-Path $tools "net6.0\XamlCompiler.dll"
-          if (Test-Path $dll) {
-            $o2 = & dotnet $dll $in $out 2>&1 | Out-String
-            Emit-Err "manual net6.0 XamlCompiler (exit $LASTEXITCODE)" $o2
-            if (Test-Path $out) { Emit-Err "manual net6.0 output.json" (Get-Content $out -Raw) }
-          } else { Emit-Err "XamlCompiler diag" "net6.0 XamlCompiler.dll not present" }
+          Emit-Err "refs-total-$total" "missing=$($missing.Count)"
+          if ($missing.Count -gt 0) { Emit-Err "refs-missing" ($missing -join '; ') }
+          # 2) Windows SDK ref packs present?
+          $packs = Get-ChildItem "C:\Program Files\dotnet\packs" -Directory -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty Name
+          Emit-Err "dotnet-packs" ($packs -join '; ')
+          $wk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Directory -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty Name
+          Emit-Err "windows-kits-bin" ($wk -join '; ')
+          # 3) XamlCompiler.exe.config content
+          $pkgRoot = "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk"
+          $pkg = Get-ChildItem $pkgRoot -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $cfg = Join-Path $pkg.FullName "tools\net472\XamlCompiler.exe.config"
+          if (Test-Path $cfg) { Emit-Err "exe-config" (Get-Content $cfg -Raw) }
+          # 4) Run compiler via Start-Process with redirected stdout/stderr files
+          $exe = Join-Path $pkg.FullName "tools\net472\XamlCompiler.exe"
+          $outJson = Join-Path $objDir "output-manual.json"
+          $stdoutFile = Join-Path $objDir "xc-stdout.txt"
+          $stderrFile = Join-Path $objDir "xc-stderr.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList @($in, $outJson) -NoNewWindow -Wait -PassThru `
+            -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile
+          Emit-Err "manual-exit" "exitcode=$($proc.ExitCode)"
+          if (Test-Path $stdoutFile) { Emit-Err "manual-stdout" (Get-Content $stdoutFile -Raw) }
+          if (Test-Path $stderrFile) { Emit-Err "manual-stderr" (Get-Content $stderrFile -Raw) }
+          if (Test-Path $outJson) { Emit-Err "manual-output-json" (Get-Content $outJson -Raw) }
 
       - name: Report build errors (annotations from logs)
         if: always()
