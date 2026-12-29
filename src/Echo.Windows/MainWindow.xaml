@@ -4,10 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:Echo.Windows.Converters"
     Title="ECHO FOR WINDOWS 11">
-    <Window.Resources>
-        <conv:BoolToPlayPauseConverter x:Key="PlayPauseConv" />
-        <conv:HasValueVisibilityConverter x:Key="HasValueConv" />
-    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -30,7 +26,7 @@
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Download" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Extensions" Tag="extensions">
-                    <NavigationViewItem.Icon><SymbolIcon Symbol="PuzzlePiece" /></NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Now Playing" Tag="player">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Play" /></NavigationViewItem.Icon>

@@ -115,90 +115,56 @@ jobs:
           dotnet restore src\Echo.Windows\Echo.Windows.csproj -r win-x64 -p:Platform=x64 2>&1 | Tee-Object -FilePath logs\restore-windows.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build Echo.Windows (Release x64)
+      - name: Build Echo.Windows (Release x64, VS MSBuild)
         id: build-windows
         shell: pwsh
         run: |
-          dotnet build src\Echo.Windows\Echo.Windows.csproj -c Release --no-restore -p:Platform=x64 2>&1 | Tee-Object -FilePath logs\build-windows.log
+          # NOTE: dotnet CLI invokes XamlCompiler.exe (net472) which exits 1 silently
+          # on this runner; VS MSBuild runs the XAML compiler in-process (reliable).
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+          if (-not $msbuild) { Write-Error "MSBuild.exe not found via vswhere"; exit 1 }
+          Write-Host "MSBuild: $msbuild"
+          & $msbuild src\Echo.Windows\Echo.Windows.csproj /p:Configuration=Release /p:Platform=x64 `
+            /p:RuntimeIdentifier=win-x64 /p:WindowsPackageType=None /v:m /nologo 2>&1 |
+            Tee-Object -FilePath logs\build-windows.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Publish Echo.Windows (self-contained win-x64)
+      - name: Publish Echo.Windows (self-contained win-x64, VS MSBuild)
         id: publish
         shell: pwsh
         run: |
-          dotnet publish src\Echo.Windows\Echo.Windows.csproj -c Release --no-restore -p:Platform=x64 `
-            -r win-x64 --self-contained true -o publish -p:WindowsPackageType=None 2>&1 | Tee-Object -FilePath logs\publish.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path publish\Echo.Windows.exe)) { Write-Error "publish\Echo.Windows.exe missing"; exit 1 }
-
-      - name: Probe VS MSBuild build of Echo.Windows
-        if: always()
-        shell: pwsh
-        run: |
-          function Emit-Err($title, $text) {
-            $text = ($text -replace '[\r\n]+', ' ').Trim()
-            if ($text.Length -gt 3000) { $text = $text.Substring(0, 3000) }
-            if ($text.Length -eq 0) { $text = '(empty)' }
-            Write-Host "::error title=XCDIAG-$title::$text"
-          }
-          $root = (Get-Location).Path
-          $projDir = Join-Path $root "src\Echo.Windows"
-          $objDir = Join-Path $projDir "obj\x64\Release\net8.0-windows10.0.19041.0\win-x64"
-          $in = Join-Path $objDir "input.json"
-          $outJson = Join-Path $objDir "output-manual.json"
-          $pkgRoot = "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk"
-          $pkg = Get-ChildItem $pkgRoot -Directory | Sort-Object Name -Descending | Select-Object -First 1
-          # 1) How do the interop targets choose the XAML compiler? (grep targets file)
-          $targets = Join-Path $pkg.FullName "buildTransitive\Microsoft.UI.Xaml.Markup.Compiler.interop.targets"
-          if (Test-Path $targets) {
-            $hits = Select-String -Path $targets -Pattern 'XamlCompiler|UseNetCore|net6\.0|net472' |
-              ForEach-Object { "L$($_.LineNumber): $($_.Line.Trim())" }
-            Emit-Err "targets-xamlcompiler-lines" ($hits -join ' | ')
-          } else { Emit-Err "targets" "not found: $targets" }
-          # 2) Try net6.0 compiler with explicit framework version
-          $dll = Join-Path $pkg.FullName "tools\net6.0\Microsoft.UI.Xaml.Markup.Compiler.dll"
-          $o2 = & dotnet exec --fx-version 6.0.48 $dll $in $outJson 2>&1 | Out-String
-          Emit-Err "dotnet-exec-fx6" "exit=$LASTEXITCODE outExists=$(Test-Path $outJson) out=$o2"
-          if (Test-Path $outJson) { Emit-Err "dotnet-exec-output-json" (Get-Content $outJson -Raw) }
-          # 3) .NET Runtime / Application errors from Windows event log (last 15 min)
-          try {
-            $evts = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1026, 1000; StartTime = (Get-Date).AddMinutes(-15) } -ErrorAction Stop |
-              Select-Object -First 3
-            foreach ($e in $evts) { Emit-Err "eventlog-$($e.Id)" $e.Message }
-          } catch { Emit-Err "eventlog" "query failed: $($_.Exception.Message)" }
-          # 4) Re-run VS MSBuild probe WITH log tail emission
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
-          if ($msbuild) {
-            & $msbuild src\Echo.Windows\Echo.Windows.csproj /p:Configuration=Release /p:Platform=x64 `
-              /p:RuntimeIdentifier=win-x64 /p:WindowsPackageType=None /v:m /nologo 2>&1 |
-              Tee-Object -FilePath logs\msbuild-windows.log
-            Emit-Err "msbuild-exit2" "exit=$LASTEXITCODE"
-            if (Test-Path logs\msbuild-windows.log) {
-              $lines = Get-Content logs\msbuild-windows.log
-              Emit-Err "msbuild-log-lines" "$($lines.Count)"
-              Emit-Err "msbuild-log-tail" (($lines | Select-Object -Last 30) -join ' | ')
-            }
-          } else { Emit-Err "msbuild2" "MSBuild.exe not found" }
+          if (-not $msbuild) { Write-Error "MSBuild.exe not found via vswhere"; exit 1 }
+          $publishDir = (Join-Path (Get-Location) "publish") + "\"
+          & $msbuild src\Echo.Windows\Echo.Windows.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 `
+            /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:WindowsPackageType=None `
+            /p:PublishDir=$publishDir /v:m /nologo 2>&1 |
+            Tee-Object -FilePath logs\publish.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path publish\Echo.Windows.exe)) { Write-Error "publish\Echo.Windows.exe missing"; exit 1 }
 
       - name: Report build errors (annotations from logs)
         if: always()
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $logsToParse = @("logs\build-windows.log", "logs\publish.log", "logs\installer-build.log", "logs\build-core.log") |
+          $logsToParse = @("logs\\build-windows.log", "logs\\publish.log", "logs\\installer-build.log", "logs\\build-core.log") |
             Where-Object { Test-Path $_ }
           $count = 0
           foreach ($log in $logsToParse) {
             foreach ($line in Get-Content $log) {
-              if ($line -match '^(.+?)\((\d+)(?:,\d+)?\): error ([A-Z]+[0-9]+): (.+?) \[[^\]]+\]\s*$') {
-                $file = $Matches[1] -replace [regex]::Escape($root + '\'), '' -replace '\\', '/'
+              if ($line -match '^(.+?)\((\d+)(?:,\d+)?\): (?:XamlCompiler )?error ([A-Z]+[0-9]+): (.+?) \[[^\]]+\]\s*$') {
+                $file = $Matches[1] -replace [regex]::Escape($root + '\\'), '' -replace '\\', '/'
                 $msg = "$($Matches[3]): $($Matches[4])"
                 if ($msg.Length -gt 500) { $msg = $msg.Substring(0, 500) }
                 Write-Host "::error file=$file,line=$($Matches[2])::$msg"
                 $count++
-              } elseif ($line -match ': error ([A-Z]+[0-9]+): (.+)$') {
-                Write-Host "::error title=$($Matches[1])::$($Matches[2].Substring(0, [Math]::Min(500, $Matches[2].Length)))"
+              } elseif ($line -match ': (?:XamlCompiler )?error ([A-Z]+[0-9]+): (.+)$') {
+                $m = $Matches[2]
+                if ($m.Length -gt 500) { $m = $m.Substring(0, 500) }
+                Write-Host "::error title=$($Matches[1])::$m"
                 $count++
               }
               if ($count -ge 40) { break }
@@ -206,57 +172,6 @@ jobs:
             if ($count -ge 40) { break }
           }
           Write-Host "Parsed $count build error annotations from: $($logsToParse -join ', ')"
-          # XamlCompiler (WinAppSDK) reports errors without file(line) format:
-          # emit raw log excerpts around XamlCompiler / MCxxxx lines as annotations.
-          $excerptCount = 0
-          foreach ($log in $logsToParse) {
-            $allLines = Get-Content $log
-            for ($i = 0; $i -lt $allLines.Count; $i++) {
-              $line = $allLines[$i]
-              if ($line -match 'XamlCompiler' -or $line -match ': error MC[0-9]+' -or $line -match 'warning MC[0-9]+') {
-                $ctx = ($allLines[$i..([Math]::Min($i + 4, $allLines.Count - 1))] -join ' | ')
-                if ($ctx.Length -gt 900) { $ctx = $ctx.Substring(0, 900) }
-                $ctx = $ctx -replace '[\r\n]+', ' '
-                Write-Host "::error title=XamlCompiler/log excerpt ($log line $($i + 1))::$ctx"
-                $excerptCount++
-                if ($excerptCount -ge 25) { break }
-              }
-            }
-            if ($excerptCount -ge 25) { break }
-          }
-          Write-Host "Emitted $excerptCount log excerpt annotations"
-          # WinAppSDK XamlCompiler writes diagnostics to output.json (input.json/output.json protocol)
-          $objDir = "src\Echo.Windows\obj\x64\Release\net8.0-windows10.0.19041.0\win-x64"
-          if (Test-Path $objDir) {
-            $names = (Get-ChildItem $objDir -File | Select-Object -ExpandProperty Name) -join ', '
-            if ($names.Length -gt 800) { $names = $names.Substring(0, 800) }
-            Write-Host "::error title=XamlCompiler obj dir contents::$names"
-            $outJson = Join-Path $objDir "output.json"
-            if (Test-Path $outJson) {
-              $content = Get-Content $outJson -Raw
-              $content = $content -replace '[\r\n]+', ' '
-              if ($content.Length -gt 3500) { $content = $content.Substring(0, 3500) }
-              Write-Host "::error title=XamlCompiler output.json::$content"
-            } else {
-              Write-Host "::error title=XamlCompiler output.json::output.json not found in $objDir"
-            }
-            $inJson = Join-Path $objDir "input.json"
-            if (Test-Path $inJson) {
-              $inContent = Get-Content $inJson -Raw
-              $inContent = $inContent -replace '[\r\n]+', ' '
-              if ($inContent.Length -gt 1500) { $inContent = $inContent.Substring(0, 1500) }
-              Write-Host "::error title=XamlCompiler input.json::$inContent"
-            }
-          } else {
-            Write-Host "::error title=XamlCompiler obj dir::$objDir not found"
-          }
-          # Last: tail of the windows build log (usually contains the real cause)
-          if (Test-Path "logs\build-windows.log") {
-            $tail = Get-Content "logs\build-windows.log" -Tail 25
-            $tailText = ($tail -join ' | ') -replace '[\r\n]+', ' '
-            if ($tailText.Length -gt 900) { $tailText = $tailText.Substring(0, 900) }
-            Write-Host "::error title=build-windows.log tail::$tailText"
-          }
 
       - name: Stage Echo-Windows-Release folder
         shell: pwsh
