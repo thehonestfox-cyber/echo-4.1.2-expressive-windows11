@@ -84,8 +84,8 @@ public sealed class BoolToAccentBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is true
-            ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 79, 179, 255))
-            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 230, 230, 230));
+            ? new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 79, 179, 255))
+            : new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 230, 230, 230));
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         DependencyProperty.UnsetValue;
 }
