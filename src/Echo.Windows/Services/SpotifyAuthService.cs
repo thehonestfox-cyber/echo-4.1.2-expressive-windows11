@@ -204,16 +204,39 @@ public sealed class SpotifyAuthService
             var auth = SpotifyDeviceFlow.ParseDeviceAuthorization(body);
 
             // 2) Verification page with the logged-in session: flow_ctx + CSRF.
+            // flow_ctx is set by Spotify's redirect chain: the INITIAL
+            // verification_uri_complete does not contain it — the FINAL
+            // request URI (after redirects, like the reference extension
+            // reads response.request.url) does. Fallbacks: initial URL,
+            // then a raw flow_ctx= occurrence in the page HTML.
             string html;
+            string? finalUri = null;
             using (var verResp = await client.GetAsync(auth.VerificationUriComplete))
             {
+                finalUri = verResp.RequestMessage?.RequestUri?.ToString();
                 html = await verResp.Content.ReadAsStringAsync();
                 if (!verResp.IsSuccessStatusCode)
                     throw new InvalidOperationException(
                         $"verification page {(int)verResp.StatusCode}: {Snippet(html)}");
             }
-            var flowContext = SpotifyDeviceFlow.ExtractFlowContext(auth.VerificationUriComplete)
-                ?? throw new InvalidOperationException("verification URL missing flow_ctx");
+            var flowContext = SpotifyDeviceFlow.ExtractFlowContext(finalUri)
+                ?? SpotifyDeviceFlow.ExtractFlowContext(auth.VerificationUriComplete)
+                ?? SpotifyDeviceFlow.ExtractFlowContext(html);
+            if (flowContext is null)
+            {
+                string finalPath = "unknown page";
+                try
+                {
+                    if (finalUri is not null)
+                    {
+                        var u = new Uri(finalUri);
+                        finalPath = u.Host + u.AbsolutePath;
+                    }
+                }
+                catch { }
+                throw new InvalidOperationException(
+                    $"verification flow_ctx missing (final page: {finalPath})");
+            }
             var csrf = SpotifyDeviceFlow.ExtractInitialToken(html)
                 ?? throw new InvalidOperationException("verification page missing CSRF token (props.initialToken)");
 

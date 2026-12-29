@@ -535,6 +535,13 @@ public class SpotifyDeviceFlowTests
     }
 
     [Fact]
+    public void ExtractFlowContext_FoundInHtmlFallback()
+    {
+        Assert.Equal("ctxXYZ", SpotifyDeviceFlow.ExtractFlowContext(
+            "<a href=\"/pair?flow_ctx=ctxXYZ:1700000000&x=1\">approve</a>"));
+    }
+
+    [Fact]
     public void ExtractInitialToken_FromNextData()
     {
         var html = "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">" +
