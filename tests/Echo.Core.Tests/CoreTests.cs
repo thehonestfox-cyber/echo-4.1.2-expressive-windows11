@@ -406,3 +406,59 @@ public class CombineExtensionTests
         Assert.Equal("beyonce song", CombineExtension.NormalizeTitle("Beyoncé Song [ft. Jay-Z]"));
     }
 }
+
+public class SpotifyExtensionTests
+{
+    [Fact]
+    public void Pkce_Rfc7636TestVector()
+    {
+        // RFC 7636 Appendix B known vector.
+        var challenge = SpotifyPkce.CreateCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
+        Assert.Equal("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", challenge);
+    }
+
+    [Fact]
+    public void Pkce_VerifierShape()
+    {
+        var v = SpotifyPkce.CreateCodeVerifier();
+        Assert.Equal(64, v.Length);
+        Assert.All(v, c => Assert.True(char.IsLetterOrDigit(c) || c is '-' or '_'));
+    }
+
+    [Fact]
+    public void ParseTokenResponse_OkAndError()
+    {
+        var ok = SpotifyMetadataExtension.ParseTokenResponse(
+            """{"access_token":"AT","refresh_token":"RT","expires_in":3600,"token_type":"Bearer"}""");
+        Assert.Equal("AT", ok.AccessToken);
+        Assert.Equal("RT", ok.RefreshToken);
+        Assert.Equal(3600, ok.ExpiresInSeconds);
+
+        var ex = Assert.Throws<Echo.Core.Clients.EchoException>(() =>
+            SpotifyMetadataExtension.ParseTokenResponse(
+                """{"error":"invalid_grant","error_description":"Refresh token revoked"}"""));
+        Assert.Contains("invalid_grant", ex.Message);
+    }
+
+    [Fact]
+    public void ParseTrack_MapsMetadataOnlyTrack()
+    {
+        const string json = """
+            {"id":"4uLU6hMCjMI75M1A2tKUQC","name":"Never Gonna Give You Up","duration_ms":213000,"type":"track",
+             "artists":[{"id":"0OdUWJ0bv35As5sX1aMM5u","name":"Rick Astley"}],
+             "album":{"id":"57iQQH7muINP4WwLwZQp3e","name":"Whenever You Need Somebody","release_date":"1987-11-16",
+                      "images":[{"url":"https://x/big.jpg"},{"url":"https://x/small.jpg"}]}}
+            """;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var t = SpotifyMetadataExtension.ParseTrack(doc.RootElement);
+        Assert.Equal("spotify:track:4uLU6hMCjMI75M1A2tKUQC", t.Id);
+        Assert.Equal("Never Gonna Give You Up", t.Title);
+        Assert.Equal(213_000, t.DurationMs);
+        Assert.Equal("Rick Astley", Assert.Single(t.Artists).Title);
+        Assert.Equal("Whenever You Need Somebody", t.Album!.Title);
+        Assert.Equal("https://x/big.jpg", t.Cover);
+        // Metadata-only: descriptor carries the Spotify id for Combine routing.
+        Assert.Equal("spotify:track:4uLU6hMCjMI75M1A2tKUQC", Assert.Single(t.Streamables).Id);
+        Assert.Equal("spotify", t.ExtensionId);
+    }
+}

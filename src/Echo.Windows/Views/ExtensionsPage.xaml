@@ -26,6 +26,16 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
+                <TextBlock Text="Spotify (your account)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock Text="Connect your Spotify account to browse YOUR playlists and liked songs as metadata; audio is supplied by Combine (YouTube Music, Deezer fallback). Create a free app at developer.spotify.com, add redirect URI http://127.0.0.1:8765/callback, then paste its Client ID below. Login happens in your browser (OAuth + PKCE); the refresh token is stored DPAPI-encrypted on this PC only."
+                           Opacity="0.7" TextWrapping="Wrap" />
+                <TextBox PlaceholderText="Spotify Client ID" Text="{Binding SpotifyClientId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Connect Spotify" Command="{Binding ConnectSpotifyCommand}" />
+                    <Button Content="Disconnect" Command="{Binding DisconnectSpotifyCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding SpotifyStatusText}" Opacity="0.8" TextWrapping="Wrap" />
+
                 <TextBlock Text="Installed (Windows manifests)" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <ListView ItemsSource="{Binding Discovered}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>

@@ -44,7 +44,8 @@ public sealed class CombineExtension : IMusicExtensionClient
     public CombineExtension(
         IMusicExtensionClient metadata,
         IReadOnlyList<IMusicExtensionClient> audioProviders,
-        bool firstAvailable = true)
+        bool firstAvailable = true,
+        string combineId = CombineId)
     {
         _metadata = metadata;
         _audioProviders = audioProviders;
@@ -52,9 +53,9 @@ public sealed class CombineExtension : IMusicExtensionClient
         Metadata = new ExtensionMetadata
         {
             ClassName = "Echo.Core.Extensions.CombineExtension",
-            Path = "builtin://combine",
+            Path = "builtin://" + combineId,
             Type = ExtensionType.Music,
-            Id = CombineId,
+            Id = combineId,
             Name = $"Combine ({metadata.Metadata.Name} + {string.Join(", ", audioProviders.Select(a => a.Metadata.Name))})",
             Version = "windows-1.0",
             Description = $"Uses {metadata.Metadata.Name} for metadata and {string.Join(", ", audioProviders.Select(a => a.Metadata.Name))} for audio streams. The metadata provider's own streams are never used.",
@@ -93,7 +94,7 @@ public sealed class CombineExtension : IMusicExtensionClient
         },
         Extras = new Dictionary<string, string>(track.Extras)
         {
-            ["extension_id"] = CombineId,
+            ["extension_id"] = Metadata.Id,
             [OriginalStreamKey] = track.Streamables.FirstOrDefault()?.Id ?? "",
             [MatchTrackKey] = "1",
             [MetadataExtKey] = _metadata.Metadata.Id,
@@ -199,6 +200,8 @@ public sealed class CombineExtension : IMusicExtensionClient
         {
             throw new EchoException($"Combine: cannot load metadata track '{streamable.Id}': {ex.Message}");
         }
+        if (metadataTrack.Id != streamable.Id)
+            throw new EchoException($"Combine: {_metadata.Metadata.Name} does not own track '{streamable.Id}'");
 
         var query = BuildMatchQuery(metadataTrack);
         var sources = new List<StreamableSource>();

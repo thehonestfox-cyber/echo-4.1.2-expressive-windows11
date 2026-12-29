@@ -202,11 +202,62 @@ public sealed class UnifiedExtensionClient : IMusicExtensionClient, IDisposable
             "search" => e.SupportsSearchFeed, _ => false,
         });
 
-    public async Task<Feed<Shelf>> LoadHomeFeed()
+    public Task<Feed<Shelf>> LoadHomeFeed()
     {
-        if (Delegate("home") is { } ext && ext.Metadata.Id != UnifiedId)
-            return await ext.LoadHomeFeed();
-        return LocalHomeFeed();
+        var exts = _musicExtensions
+            .Where(e => e.SupportsHomeFeed && e.Metadata.Id != UnifiedId).ToList();
+        if (exts.Count == 0) return Task.FromResult(LocalHomeFeed());
+        // Merge every provider's home shelves into one feed (per-provider
+        // failures degrade to an error shelf, never a blank home).
+        return Task.FromResult(new Feed<Shelf>(
+            new[] { new Tab("home", "Home") },
+            async _ => new FeedData<Shelf>(new PagedData<Shelf>.Single(async () =>
+            {
+                var shelves = new List<Shelf>();
+                var seen = new HashSet<string>();
+                foreach (var ext in exts)
+                {
+                    try
+                    {
+                        var feed = await ext.LoadHomeFeed();
+                        var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
+                        foreach (var shelf in await data.PagedData.LoadAll())
+                        {
+                            bool empty = shelf.Kind != ShelfKind.Error
+                                && (shelf.Tracks is null || shelf.Tracks.Count == 0)
+                                && (shelf.Items is null || shelf.Items.Count == 0);
+                            if (empty) continue;
+                            var key = shelf.Title + "|" + (shelf.Tracks?.FirstOrDefault()?.Id
+                                ?? shelf.Items?.FirstOrDefault()?.Id ?? "");
+                            if (seen.Add(key)) shelves.Add(shelf);
+                        }
+                    }
+                    catch (EchoException ex)
+                    {
+                        shelves.Add(Shelf.Error($"{ext.Metadata.Name}: {ex.Message}"));
+                    }
+                }
+                if (shelves.Count == 0)
+                    shelves.Add(Shelf.Error("No home content from any provider (check the internet connection)"));
+                return (IReadOnlyList<Shelf>)shelves;
+            }))));
+    }
+
+    /// <summary>Aggregates quick search across every supporting extension.</summary>
+    public async Task<IReadOnlyList<QuickSearchItem>> LoadQuickSearch(string query)
+    {
+        var results = new List<QuickSearchItem>();
+        var seen = new HashSet<string>();
+        foreach (var ext in _musicExtensions.Where(e => e.SupportsQuickSearch && e.Metadata.Id != UnifiedId))
+        {
+            try
+            {
+                foreach (var item in await ext.LoadQuickSearch(query))
+                    if (seen.Add(item.Id + "|" + item.Title)) results.Add(item);
+            }
+            catch (EchoException) { /* per-provider failures are non-fatal */ }
+        }
+        return results;
     }
 
     public Task<Feed<Shelf>> LoadLibraryFeed() => Task.FromResult(new Feed<Shelf>(

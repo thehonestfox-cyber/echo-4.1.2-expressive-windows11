@@ -65,12 +65,32 @@ public sealed partial class SearchViewModel : ObservableObject
         {
             if (!History.Contains(Query)) History.Insert(0, Query);
             SaveHistory();
+            // Load EVERY provider tab (one per extension) and merge the
+            // shelves — loading only the first tab silently hid all
+            // network providers behind the (often empty) Offline results.
             var feed = await _unified.LoadSearchFeed(Query);
-            var data = await feed.GetPagedData(feed.Tabs.FirstOrDefault());
             Results.Clear();
-            foreach (var shelf in await data.PagedData.LoadAll()) Results.Add(shelf);
+            foreach (var tab in feed.Tabs)
+            {
+                try
+                {
+                    var data = await feed.GetPagedData(tab);
+                    foreach (var shelf in await data.PagedData.LoadAll())
+                    {
+                        bool empty = shelf.Kind != ShelfKind.Error
+                            && (shelf.Tracks is null || shelf.Tracks.Count == 0)
+                            && (shelf.Items is null || shelf.Items.Count == 0);
+                        if (empty) continue;
+                        Results.Add(feed.Tabs.Count > 1 && !string.IsNullOrEmpty(shelf.Title)
+                            ? shelf with { Title = $"{tab.Title}: {shelf.Title}" }
+                            : shelf);
+                    }
+                }
+                catch (EchoException) { /* one provider failing must not blank the search */ }
+            }
+            if (Results.Count == 0) ErrorText = $"No results for '{Query}'";
             QuickResults.Clear();
-            foreach (var item in await _offline.LoadQuickSearch(Query)) QuickResults.Add(item);
+            foreach (var item in await _unified.LoadQuickSearch(Query)) QuickResults.Add(item);
         }
         catch (Exception ex) { ErrorText = ex.Message; }
         finally { IsLoading = false; }

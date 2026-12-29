@@ -69,6 +69,7 @@ public sealed partial class SettingsService : ObservableObject
     [ObservableProperty] private string _blacklistFolderKeywords = "";
     [ObservableProperty] private string _artistExclusions = "";
     [ObservableProperty] private bool _showTabs = true;               // Unified tabs
+    [ObservableProperty] private string _spotifyClientId = "";        // Spotify PKCE public client id (user-registered app)
 
     public string FilePath => _filePath;
     public IReadOnlyDictionary<string, JsonElement> Raw => _raw;
@@ -106,6 +107,7 @@ public sealed partial class SettingsService : ObservableObject
                 ["duration_filter"] = DurationFilter, ["blacklist_folders"] = BlacklistFolders,
                 ["blacklist_folder_keywords"] = BlacklistFolderKeywords,
                 ["artist_exclusions"] = ArtistExclusions, ["show_tabs"] = ShowTabs,
+                ["spotify_client_id"] = SpotifyClientId,
             };
             File.WriteAllText(_filePath, JsonSerializer.Serialize(dict, JsonOpts));
         }
@@ -150,6 +152,7 @@ public sealed partial class SettingsService : ObservableObject
                 BlacklistFolderKeywords = S("blacklist_folder_keywords", BlacklistFolderKeywords);
                 ArtistExclusions = S("artist_exclusions", ArtistExclusions);
                 ShowTabs = B("show_tabs", ShowTabs);
+                SpotifyClientId = S("spotify_client_id", SpotifyClientId);
             }
             catch { /* corrupt settings file: keep defaults, next Save overwrites */ }
             finally { _suppressSave = false; }

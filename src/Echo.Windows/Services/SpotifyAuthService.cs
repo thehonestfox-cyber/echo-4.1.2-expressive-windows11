@@ -1,0 +1,224 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using Echo.Core.Extensions;
+
+namespace Echo.Windows.Services;
+
+/// <summary>
+/// Spotify OAuth for desktop (Authorization Code + PKCE, public client):
+/// opens the SYSTEM BROWSER on accounts.spotify.com (Spotify forbids
+/// embedded-webview OAuth), catches the loopback redirect
+/// http://127.0.0.1:8765/callback with a minimal TCP listener, exchanges
+/// the code for tokens and stores ONLY the refresh token, DPAPI-encrypted
+/// (per-user), at %LOCALAPPDATA%\Echo\spotify-refresh.dpapi.
+/// The user registers their own free Spotify app (developer.spotify.com)
+/// and pastes its Client ID into the app — no client secret is involved
+/// in the PKCE public-client flow, and no credentials ever touch this code
+/// beyond Spotify's own login page.
+/// </summary>
+public sealed class SpotifyAuthService
+{
+    public const string RedirectUri = "http://127.0.0.1:8765/callback";
+    private const int CallbackPort = 8765;
+    private const string AuthorizeEndpoint = "https://accounts.spotify.com/authorize";
+    private const string TokenEndpoint = "https://accounts.spotify.com/api/token";
+    private const string Scopes =
+        "playlist-read-private playlist-read-collaborative user-library-read user-read-private user-read-email";
+
+    private static readonly byte[] DpapiEntropy = Encoding.UTF8.GetBytes("EchoSpotifyRefreshToken");
+
+    private readonly Func<string> _clientIdProvider;
+    private readonly HttpClient _http = new();
+
+    private string? _accessToken;
+    private DateTimeOffset _accessTokenExpiresAt = DateTimeOffset.MinValue;
+
+    public SpotifyAuthService(Func<string> clientIdProvider) => _clientIdProvider = clientIdProvider;
+
+    public static string RefreshTokenPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Echo", "spotify-refresh.dpapi");
+
+    public bool IsConnected => File.Exists(RefreshTokenPath);
+
+    /// <summary>Full login: browser → loopback code → token exchange → DPAPI store.</summary>
+    public async Task LoginAsync(CancellationToken cancellationToken = default)
+    {
+        var clientId = _clientIdProvider().Trim();
+        if (clientId.Length == 0)
+            throw new InvalidOperationException(
+                "Enter your Spotify Client ID first (create a free app at developer.spotify.com, then add the redirect URI http://127.0.0.1:8765/callback).");
+
+        var verifier = SpotifyPkce.CreateCodeVerifier();
+        var challenge = SpotifyPkce.CreateCodeChallenge(verifier);
+        var state = SpotifyPkce.CreateState();
+
+        var query =
+            $"?client_id={Uri.EscapeDataString(clientId)}" +
+            $"&response_type=code" +
+            $"&redirect_uri={Uri.EscapeDataString(RedirectUri)}" +
+            $"&scope={Uri.EscapeDataString(Scopes)}" +
+            $"&code_challenge_method=S256" +
+            $"&code_challenge={Uri.EscapeDataString(challenge)}" +
+            $"&state={state}";
+        var authorizeUrl = AuthorizeEndpoint + query;
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+        var callbackTask = WaitForCallbackAsync(timeout.Token);
+
+        Process.Start(new ProcessStartInfo(authorizeUrl) { UseShellExecute = true });
+
+        var (code, returnedState, error) = await callbackTask;
+        if (!string.IsNullOrEmpty(error))
+            throw new InvalidOperationException($"Spotify login failed: {error}");
+        if (returnedState != state)
+            throw new InvalidOperationException("Spotify login failed: state mismatch (possible CSRF) — retry.");
+        if (string.IsNullOrEmpty(code))
+            throw new InvalidOperationException("Spotify login failed: no authorization code returned.");
+
+        var tokens = await ExchangeCodeAsync(code, verifier, clientId);
+        StoreRefreshToken(tokens.RefreshToken
+            ?? throw new InvalidOperationException("Spotify did not return a refresh token — retry the login."));
+        _accessToken = tokens.AccessToken;
+        _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(30, tokens.ExpiresInSeconds - 30));
+    }
+
+    /// <summary>Current access token, refreshing transparently; null when not connected.</summary>
+    public async Task<string?> GetAccessTokenAsync()
+    {
+        if (_accessToken is not null && DateTimeOffset.UtcNow < _accessTokenExpiresAt)
+            return _accessToken;
+
+        var refresh = LoadRefreshToken();
+        if (refresh is null) return null;
+
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = refresh,
+            ["client_id"] = _clientIdProvider().Trim(),
+        };
+        var tokens = await PostTokenAsync(form);
+        _accessToken = tokens.AccessToken;
+        _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(30, tokens.ExpiresInSeconds - 30));
+        if (tokens.RefreshToken is not null)
+            StoreRefreshToken(tokens.RefreshToken);
+        return _accessToken;
+    }
+
+    public void Logout()
+    {
+        _accessToken = null;
+        _accessTokenExpiresAt = DateTimeOffset.MinValue;
+        try { if (File.Exists(RefreshTokenPath)) File.Delete(RefreshTokenPath); } catch { }
+    }
+
+    // ---------- loopback callback listener ----------
+
+    private static async Task<(string? Code, string? State, string? Error)> WaitForCallbackAsync(CancellationToken ct)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, CallbackPort);
+        listener.Start();
+        try
+        {
+            using var client = await listener.AcceptTcpClientAsync(ct);
+            await using var stream = client.GetStream();
+            var buffer = new byte[8192];
+            int read = await stream.ReadAsync(buffer, ct);
+            var request = Encoding.ASCII.GetString(buffer, 0, read);
+
+            // Respond quickly so the browser shows a friendly page.
+            const string html = "<html><body style='font-family:sans-serif;text-align:center;margin-top:18vh'>" +
+                "<h2>Echo for Windows</h2><p>Spotify connected. You can close this tab and return to the app.</p></body></html>";
+            var response = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                           $"Content-Length: {Encoding.UTF8.GetByteCount(html)}\r\nConnection: close\r\n\r\n{html}";
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(response), ct);
+
+            return ParseCallbackRequest(request);
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    private static (string? Code, string? State, string? Error) ParseCallbackRequest(string request)
+    {
+        // Request line: GET /callback?code=...&state=... HTTP/1.1
+        var firstLine = request.Split('\n', 2)[0].Trim();
+        var parts = firstLine.Split(' ');
+        if (parts.Length < 2) return (null, null, "malformed redirect request");
+        var target = parts[1];
+        var q = target.IndexOf('?');
+        if (q < 0) return (null, null, "no query in redirect");
+        string? code = null, state = null, error = null;
+        foreach (var pair in target[(q + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split('=', 2);
+            var key = Uri.UnescapeDataString(kv[0]);
+            var val = kv.Length > 1 ? Uri.UnescapeDataString(kv[1]) : "";
+            switch (key)
+            {
+                case "code": code = val; break;
+                case "state": state = val; break;
+                case "error": error = val; break;
+            }
+        }
+        return (code, state, error);
+    }
+
+    // ---------- token endpoint ----------
+
+    private async Task<SpotifyTokenResponse> ExchangeCodeAsync(string code, string verifier, string clientId)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = RedirectUri,
+            ["client_id"] = clientId,
+            ["code_verifier"] = verifier,
+        };
+        return await PostTokenAsync(form);
+    }
+
+    private async Task<SpotifyTokenResponse> PostTokenAsync(Dictionary<string, string> form)
+    {
+        using var content = new FormUrlEncodedContent(form);
+        using var resp = await _http.PostAsync(TokenEndpoint, content);
+        var body = await resp.Content.ReadAsStringAsync();
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException($"Spotify token request failed ({(int)resp.StatusCode}): {body}");
+        return SpotifyMetadataExtension.ParseTokenResponse(body);
+    }
+
+    // ---------- DPAPI refresh-token storage ----------
+
+    private void StoreRefreshToken(string refreshToken)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(RefreshTokenPath)!);
+        var encrypted = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(refreshToken), DpapiEntropy, DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(RefreshTokenPath, encrypted);
+    }
+
+    private string? LoadRefreshToken()
+    {
+        try
+        {
+            if (!File.Exists(RefreshTokenPath)) return null;
+            var plain = ProtectedData.Unprotect(
+                File.ReadAllBytes(RefreshTokenPath), DpapiEntropy, DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch
+        {
+            // Corrupt / other-user DPAPI blob: treat as disconnected.
+            return null;
+        }
+    }
+}
