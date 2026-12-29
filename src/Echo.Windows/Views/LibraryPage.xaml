@@ -5,21 +5,20 @@
     <Grid Padding="24">
         <ScrollViewer>
             <StackPanel Spacing="12">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="Library" Style="{ThemeResource TitleTextBlockStyle}" />
-                    <Button Content="New playlist" Click="NewPlaylist_Click" VerticalAlignment="Center" />
-                </StackPanel>
+                <TextBlock Text="Library" Style="{ThemeResource TitleTextBlockStyle}" />
+                <!-- New playlist: under the title, right-aligned (reference layout); no sort control. -->
+                <Button Content="New playlist" Click="NewPlaylist_Click" HorizontalAlignment="Right" />
                 <TextBlock Text="{Binding ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextWrapping="Wrap" />
                 <ProgressRing IsActive="{Binding IsLoading}" HorizontalAlignment="Left" />
-                <ListView x:Name="TabsList" ItemsSource="{Binding Tabs}" SelectionMode="Single"
-                          SelectedItem="{Binding SelectedTab, Mode=TwoWay}" Background="Transparent" Height="48">
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-                    <ListView.ItemTemplate>
-                        <DataTemplate><TextBlock Text="{Binding Title}" Padding="8,4" /></DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                <!-- Horizontal accent underline on the selected tab (SelectorBar),
+                     instead of the ListView vertical selection bar. -->
+                <SelectorBar ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
+                    <SelectorBar.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" Padding="8,4" />
+                        </DataTemplate>
+                    </SelectorBar.ItemTemplate>
+                </SelectorBar>
                 <ListView ItemsSource="{Binding Shelves}" SelectionMode="None" Background="Transparent">
                     <ListView.ItemTemplate>
                         <DataTemplate>

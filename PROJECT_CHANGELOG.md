@@ -111,3 +111,7 @@
 
 - Copertine visualizzate ovunque (righe traccia 48px, card playlist/album 160px orizzontali), durate nelle righe, saluto orario in Home, cover grande nei dettagli media.
 - Ricerca: anche album/playlist/artisti (shelf Items) ora visibili a card e cliccabili.
+## 2026-12-29 — Tab Libreria con sottolineatura accent; "New playlist" a destra sotto il titolo
+
+- Le tab della Libreria ora usano `SelectorBar`: linea blu orizzontale sotto la voce selezionata (niente più barra verticale del ListView), scroll orizzontale automatico con molte tab (locali + Offline + Spotify).
+- Header Libreria come da riferimento indicato dall'utente: titolo, poi pulsante "New playlist" allineato a destra sulla riga sotto; nessun controllo "Ordina per".
