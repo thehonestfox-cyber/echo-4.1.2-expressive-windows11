@@ -2,6 +2,18 @@
 
 Ultimo aggiornamento: 2026-12-29 · Branch: `arena/55cd10a9-echo-4-1-2-expressive-windows1`
 
+## Build CI (GitHub Actions, Windows) — VERDE
+
+- Workflow `.github/workflows/windows-build.yml` (windows-2022): restore → build
+  Echo.Core → **test xUnit 15/15 verdi** → build+publish Echo.Windows x64
+  (VS MSBuild, vedi K8-bis) → Inno Setup → artefatti.
+- Run verde: https://github.com/thehonestfox-cyber/echo-4.1.2-expressive-windows11/actions/runs/52571553126
+- Artefatti (90 giorni): `Echo-Windows-x64` (81,5 MB, `Echo.Windows.exe` +
+  dipendenze WinUI 3 self-contained), `Echo-Setup-x64` (53,9 MB,
+  `Echo-Setup.exe`), `Echo-Build-Logs` (log + `test-results.trx`).
+- NON verificato: esecuzione GUI/funzionale dell'app (CI non interagisce con
+  la UI). Compile+test unitari sì; playback/login WebView2 da provare a mano.
+
 ## Fase corrente
 
 **FASE A–G (completamento): audit + correzioni + completamenti fatti; build/test

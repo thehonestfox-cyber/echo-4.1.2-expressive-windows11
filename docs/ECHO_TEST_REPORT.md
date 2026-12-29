@@ -19,6 +19,14 @@ dichiarate. Questo è il limite principale del consegnato (issue K2).
 | Coerenza XAML↔code-behind | script Python | tutti gli handler (Click/ItemClick/…) esistono; comandi VM generati verificati per nome |
 | Coerenza conteggi | script vs matrice | 46 funzioni: IMP 39 / PARZ 5 / NON RIP. 2 |
 
+## Esecuzione CI reale (2026-12-29, GitHub Actions windows-2022)
+
+- Run: https://github.com/thehonestfox-cyber/echo-4.1.2-expressive-windows11/actions/runs/52571553126 — **15/15 test xUnit PASS** (`dotnet test`, TRX in artefatto
+  `Echo-Build-Logs`), build Echo.Core + Echo.Windows Release x64 OK,
+  publish self-contained OK, `Echo-Setup.exe` generato da Inno Setup.
+- Artefatti: `Echo-Windows-x64` (81,5 MB), `Echo-Setup-x64` (53,9 MB).
+- Resta NON verificato: comportamento runtime/GUI (nessuna interazione UI in CI).
+
 ## Test scritti ma NON eseguiti (richiedono Windows/.NET 8)
 
 `tests/Echo.Core.Tests/CoreTests.cs` (11 test):

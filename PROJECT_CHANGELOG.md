@@ -1,5 +1,24 @@
 # PROJECT_CHANGELOG
 
+## 2026-12-29 — GitHub Actions Windows build (CI verde)
+
+- Aggiunto `.github/workflows/windows-build.yml` (windows-2022, .NET SDK
+  8.0.404): restore, build Echo.Core, test xUnit, build+publish Echo.Windows
+  x64 via VS MSBuild, installer Inno Setup, artefatti `Echo-Windows-x64`,
+  `Echo-Setup-x64`, `Echo-Build-Logs`. Trigger: push (main/arena/**), PR,
+  workflow_dispatch. Run verde: https://github.com/thehonestfox-cyber/echo-4.1.2-expressive-windows11/actions/runs/52571553126
+- Correzioni emerse dalla CI (errori reali, nessun workaround finto):
+  hook parziali MVVM Toolkit → `PropertyChanged`; campi snake_case →
+  camelCase in SettingsService; `PlaybackQueue.SetQueue` ordine CurrentIndex;
+  Scan() List<Track>; lambda async playlist; XAML `Window.Resources` →
+  `Application.Resources`, `Symbol=PuzzlePiece` → `AllApps`; DataTemplate via
+  risorsa XAML; `ListViewSelectionMode`; `DependencyProperty.UnsetValue`;
+  `MediaPlayerAudioDeviceType.Multimedia`; SMTC da `MediaPlayer`; lambda
+  SMTC con parametro `_` che oscurava il discard; `UriKind.Absolute`;
+  `CookieManager.DeleteAllCookies()` (SDK WebView2 1.0.2739 senza
+  `Profile.DeleteBrowsingDataAsync`); pin WinAppSDK 1.6.240923002 (il
+  .000000 non esiste su NuGet). Vedi K8-bis per XamlCompiler.exe.
+
 ## 2026-12-29 — Fase finale A–G (secondo turno)
 
 - Audit completo Fase A e correzioni (vedi PROJECT_STATUS): reload Offline,

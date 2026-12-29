@@ -21,6 +21,12 @@
 - **K6 — Cast / Android Auto / widget:** nessun equivalente desktop 1:1
   (Windows: SMTC; nessun widget home-screen, nessun Android Auto). Documentati
   come IMPOSSIBILI DA RIPRODURRE fedelmente / sostituiti.
+- **K8 — RISOLTO via GitHub Actions:** build/test reali su runner Windows
+  (run verde https://github.com/thehonestfox-cyber/echo-4.1.2-expressive-windows11/actions/runs/52571553126). In sandbox resta impossibile scaricare .NET SDK/NuGet.
+- **K8-bis — `XamlCompiler.exe` (net472) esce 1 in silenzio su windows-2022**
+  quando lanciato dall'Exec della dotnet CLI: la build WinUI usa **VS2022
+  MSBuild.exe** (compilatore XAML in-process), che inoltre riporta gli errori
+  reali. Workflow aggiornato di conseguenza.
 - **K8 — SDK non scaricabile in sandbox (aggiornato):** tentato il download di
   .NET SDK 8.0.404 da `github.com` (asset assenti/404) e da
   `builds.dotnet.microsoft.com` (connessione `000`, host fuori allowlist egress);
