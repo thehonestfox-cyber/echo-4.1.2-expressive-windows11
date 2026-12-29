@@ -144,6 +144,16 @@ jobs:
             Tee-Object -FilePath logs\publish.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path publish\Echo.Windows.exe)) { Write-Error "publish\Echo.Windows.exe missing"; exit 1 }
+          # Runtime-critical files for unpackaged WinUI 3: fail loudly if missing
+          # (a missing framework DLL/PRI = silent no-start on the user's machine).
+          $required = @("Echo.Windows.exe", "resources.pri", "Microsoft.UI.Xaml.dll",
+                        "Microsoft.WindowsAppRuntime.dll", "Echo.Windows.dll")
+          $missingFiles = $required | Where-Object { -not (Test-Path (Join-Path publish $_)) }
+          if ($missingFiles) {
+            Write-Error ("publish missing runtime files: " + ($missingFiles -join ', ')); exit 1
+          }
+          Get-ChildItem publish -File | Select-Object -ExpandProperty Name |
+            Tee-Object -FilePath logs\publish-files.txt
 
       - name: Report build errors (annotations from logs)
         if: always()

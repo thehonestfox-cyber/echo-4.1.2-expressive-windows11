@@ -16,10 +16,31 @@ public partial class App : Application
 
     public App()
     {
+        StartupDiagnostics.Trace("App ctor start");
+        UnhandledException += (_, e) =>
+        {
+            // Never die silently: log + tell the user, keep the app alive.
+            StartupDiagnostics.ReportUnhandled(e.Exception);
+            e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            StartupDiagnostics.LogError("AppDomain", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            StartupDiagnostics.LogError("UnobservedTask", e.Exception.Flatten().InnerException ?? e.Exception);
+            e.SetObserved();
+        };
         InitializeComponent();
+        StartupDiagnostics.Trace("App ctor done");
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        try { Launch(args); }
+        catch (Exception ex) { StartupDiagnostics.Fatal(ex); }
+    }
+
+    private void Launch(LaunchActivatedEventArgs args)
     {
         var settings = new SettingsService();
         var unified = new UnifiedExtensionClient();
@@ -36,6 +57,7 @@ public partial class App : Application
 
         var extensions = new ExtensionManager();
         extensions.Discover();
+        StartupDiagnostics.Trace("extensions discovered");
 
         var downloads = new DownloadService();
         var player = new PlayerService(new QueueStateStore());
@@ -97,15 +119,18 @@ public partial class App : Application
         services.AddTransient<ViewModels.SettingsViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();
         Services = services.BuildServiceProvider();
+        StartupDiagnostics.Trace("DI ready");
 
         // F28: light/dark/system from settings (Android THEME_KEY)
         if (settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
         else if (settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
         // "system": leave Application default (follows OS)
 
+        StartupDiagnostics.Trace("creating MainWindow");
         var window = new MainWindow();
         MainWindowInstance = window;
         window.Activate();
+        StartupDiagnostics.Trace("MainWindow activated");
     }
 
     public static T Get<T>() where T : notnull => Services.GetRequiredService<T>();

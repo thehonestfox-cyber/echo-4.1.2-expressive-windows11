@@ -23,6 +23,12 @@
   come IMPOSSIBILI DA RIPRODURRE fedelmente / sostituiti.
 - **K8 — RISOLTO via GitHub Actions:** build/test reali su runner Windows
   (run verde https://github.com/thehonestfox-cyber/echo-4.1.2-expressive-windows11/actions/runs/52571553126). In sandbox resta impossibile scaricare .NET SDK/NuGet.
+- **K10 — Avvio silenzioso segnalato dall'utente (in diagnosi):** doppio clic
+  su `Echo.Windows.exe` nella cartella estratta senza finestra. `OnLaunched`
+  non aveva try/catch: aggiunto `StartupDiagnostics` (trace in
+  `%LOCALAPPDATA%\Echo\startup-trace.log`, errori in `startup-error.log`,
+  MessageBox nativo sugli errori fatali, step MainWindow protetti) + verifica
+  CI dei file runtime nella publish. Al prossimo feedback: leggere i due log.
 - **K8-bis — `XamlCompiler.exe` (net472) esce 1 in silenzio su windows-2022**
   quando lanciato dall'Exec della dotnet CLI: la build WinUI usa **VS2022
   MSBuild.exe** (compilatore XAML in-process), che inoltre riporta gli errori

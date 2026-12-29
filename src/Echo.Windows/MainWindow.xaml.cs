@@ -19,11 +19,20 @@ public sealed partial class MainWindow : Window
             rootElement.DataContext = App.Get<MainViewModel>();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(NavView);
-        WindowBackdropHelper.ApplyMica(this);
+        try { WindowBackdropHelper.ApplyMica(this); }
+        catch (Exception ex) { StartupDiagnostics.LogError("MicaBackdrop", ex); }
         var player = App.Get<PlayerService>();
-        player.AttachSmtc(WindowNative.GetWindowHandle(this));
-        player.RestoreSavedQueue();
-        ContentFrame.Navigate(typeof(HomePage));
+        try { player.AttachSmtc(WindowNative.GetWindowHandle(this)); }
+        catch (Exception ex) { StartupDiagnostics.LogError("AttachSmtc", ex); }
+        try { player.RestoreSavedQueue(); }
+        catch (Exception ex) { StartupDiagnostics.LogError("RestoreSavedQueue", ex); }
+        try
+        {
+            StartupDiagnostics.Trace("navigating to HomePage");
+            ContentFrame.Navigate(typeof(HomePage));
+            StartupDiagnostics.Trace("HomePage navigated");
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("NavigateHome", ex); }
         NavView.SelectedItem = NavView.MenuItems[0];
     }
 
