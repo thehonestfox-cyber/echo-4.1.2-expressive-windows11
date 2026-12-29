@@ -29,6 +29,17 @@
   `%LOCALAPPDATA%\Echo\startup-trace.log`, errori in `startup-error.log`,
   MessageBox nativo sugli errori fatali, step MainWindow protetti) + verifica
   CI dei file runtime nella publish. Al prossimo feedback: leggere i due log.
+- **K11 — Estensioni Android (.eapk) non installabili su Windows (per design):**
+  i pacchetti `.eapk` contengono bytecode DEX per il runtime Android e non
+  possono essere caricati da nessun processo Windows. L'import ora rifiuta
+  esplicitamente i `.eapk` con spiegazione e accetta manifest Windows
+  `.echoext.json` (validati: id/name obbligatori). Nuovi builtin nativi:
+  Deezer (preview 30s, API pubblica) e Radio Browser (radio live,
+  radio-browser.info). Le estensioni Android omonime (YouTube Music ecc.)
+  richiederebbero riscritture native caso per caso — non promesse.
+- **K12 — Title bardrag su tutta la finestra (RISOLTO):** `SetTitleBar(NavView)`
+  rendeva draggabile l'intera finestra; ora la regione di trascinamento è solo
+  la striscia dedicata `AppTitleBar` (48px). Doppio clic solo lì massimizza.
 - **K8-bis — `XamlCompiler.exe` (net472) esce 1 in silenzio su windows-2022**
   quando lanciato dall'Exec della dotnet CLI: la build WinUI usa **VS2022
   MSBuild.exe** (compilatore XAML in-process), che inoltre riporta gli errori

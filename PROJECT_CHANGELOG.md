@@ -1,5 +1,18 @@
 # PROJECT_CHANGELOG
 
+## 2026-12-29 — Title bar drag fix + nuove estensioni builtin (Deezer, Radio Browser)
+
+- `MainWindow`: regione di trascinamento ristretta alla striscia `AppTitleBar`
+  (48px) — prima `SetTitleBar(NavView)` rendeva tutta la finestra una title bar.
+- `ExtensionManager.ImportManifest`: rifiuto esplicito dei pacchetti Android
+  `.eapk` con spiegazione; validazione campi manifest (id/name). Il picker
+  accetta `.eapk` per mostrare il messaggio.
+- Nuove estensioni native Windows: `DeezerPreviewExtension` (API pubblica
+  api.deezer.com, preview 30s, chart/search/album/artist) e
+  `RadioBrowserExtension` (radio-browser.info, stazioni live in streaming).
+  Cablate in App DI + Unified + risoluzione stream; 3 nuovi test parser
+  (totale 18/18 verdi in CI).
+
 ## 2026-12-29 — GitHub Actions Windows build (CI verde)
 
 - Aggiunto `.github/workflows/windows-build.yml` (windows-2022, .NET SDK
