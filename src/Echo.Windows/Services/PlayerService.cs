@@ -73,7 +73,7 @@ public sealed class PlayerService : IDisposable
             _smtc.IsNextEnabled = true;
             _smtc.IsPreviousEnabled = true;
             _smtc.PlaybackStatus = MediaPlaybackStatus.Paused;
-            _smtc.ButtonPressed += (_, e) =>
+            _smtc.ButtonPressed += (sender, e) =>
             {
                 switch (e.Button)
                 {
