@@ -48,18 +48,16 @@
             <Frame x:Name="ContentFrame" />
         </NavigationView>
 
-        <!-- Music bar (reference player-bar layout, matched 1:1):
+        <!-- Music bar (1:1 with user reference screenshot, K22):
              row 0: elapsed (left) / total (right) times ABOVE the seek track;
-             row 1: seek slider edge-to-edge;
-             row 2: cover+title left | transport truly centered | volume/actions right.
-             Transport buttons are ghost (transparent) like the reference; the
-             shuffle toggle shows accent blue only while active. The center
-             button background is the app's light-blue logo (Assets/app-logo.jpg
-             loaded in code-behind; light-blue gradient fallback) with the
-             play/pause glyph centered on top. -->
-        <Border Grid.Row="2" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                Padding="12,8,12,12">
+             row 1: seek slider edge-to-edge, orange track + thumb;
+             row 2: cover+title left | transport truly centered | speaker/actions right.
+             Center button: dark interior + BLUE gradient ring (reference ring
+             recolored blue per user request), white play/pause glyph.
+             No volume slider (reference shows the speaker icon only). -->
+        <Border Grid.Row="2" Background="#15171E"
+                BorderThickness="0,1,0,0" BorderBrush="#262A35"
+                Padding="12,6,16,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -68,78 +66,104 @@
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0">
                     <TextBlock Text="{Binding PlayerVm.PositionText}" HorizontalAlignment="Left"
-                               Opacity="0.8" FontSize="11" />
+                               Foreground="#FFFFFF" FontSize="12" />
                     <TextBlock Text="{Binding PlayerVm.DurationText}" HorizontalAlignment="Right"
-                               Opacity="0.8" FontSize="11" />
+                               Foreground="#FFFFFF" FontSize="12" />
                 </Grid>
-                <Slider Grid.Row="1" Margin="-12,0,-12,0" Minimum="0" Maximum="{Binding PlayerVm.DurationSeconds}"
+                <Slider Grid.Row="1" Margin="-12,0,-16,0" Minimum="0" Maximum="{Binding PlayerVm.DurationSeconds}"
                         Value="{Binding PlayerVm.PositionSeconds, Mode=OneWay}"
-                        ManipulationCompleted="SeekBar_ManipulationCompleted" />
-                <Grid Grid.Row="2" Margin="0,6,0,0">
+                        ManipulationCompleted="SeekBar_ManipulationCompleted">
+                    <Slider.Resources>
+                        <!-- Reference orange seek: played fill + thumb, gray remainder -->
+                        <SolidColorBrush x:Key="SliderTrackFillBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderTrackFillPointerOverBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderTrackFillPressedBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderTrackFillFocusedBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderTrackFillDisabledBrush" Color="#6B6F7A" />
+                        <SolidColorBrush x:Key="SliderTrackBackgroundBrush" Color="#565B68" />
+                        <SolidColorBrush x:Key="SliderTrackBackgroundPointerOverBrush" Color="#646A78" />
+                        <SolidColorBrush x:Key="SliderTrackBackgroundPressedBrush" Color="#646A78" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPointerOverBrush" Color="#FF8A30" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPressedBrush" Color="#FF8A30" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundFocusedBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundDisabledBrush" Color="#6B6F7A" />
+                        <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="#FF7A18" />
+                        <SolidColorBrush x:Key="SliderThumbBorderPointerOverBrush" Color="#FF8A30" />
+                    </Slider.Resources>
+                </Slider>
+                <Grid Grid.Row="2" Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <Border Width="56" Height="56" CornerRadius="6"
-                                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Border Width="48" Height="48" CornerRadius="4"
+                                Background="#232633">
                             <Grid>
-                                <TextBlock Text="♪" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+                                <TextBlock Text="♪" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
                                 <Image Source="{Binding PlayerVm.CurrentTrack.Cover, Converter={StaticResource UrlImageConv}}" Stretch="UniformToFill" />
                             </Grid>
                         </Border>
                         <StackPanel VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="{Binding PlayerVm.Title}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding PlayerVm.Artist}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PlayerVm.Title}" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PlayerVm.Artist}" Foreground="#9AA0AE" FontSize="12" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding PlayerVm.ErrorText}" Foreground="{ThemeResource ErrorTextBrush}" TextTrimming="CharacterEllipsis" FontSize="11" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <ToggleButton Background="Transparent" BorderThickness="0"
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ToggleButton Background="Transparent" BorderThickness="0" Padding="6"
                                       Foreground="{Binding PlayerVm.Shuffle, Converter={StaticResource BoolAccentConv}}"
                                       IsChecked="{Binding PlayerVm.Shuffle, Mode=TwoWay}" ToolTipService.ToolTip="Shuffle">
-                            <FontIcon Glyph="&#xE8B1;" FontSize="15" />
+                            <ToggleButton.Resources>
+                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedBrush" Color="Transparent" />
+                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOverBrush" Color="Transparent" />
+                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressedBrush" Color="Transparent" />
+                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedBrush" Color="Transparent" />
+                            </ToggleButton.Resources>
+                            <FontIcon Glyph="&#xE8B1;" FontSize="17" />
                         </ToggleButton>
-                        <Button Background="Transparent" BorderThickness="0"
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7"
                                 Command="{Binding PlayerVm.PreviousCommand}" ToolTipService.ToolTip="Previous">
-                            <FontIcon Glyph="&#xE892;" FontSize="15" />
+                            <FontIcon Glyph="&#xE892;" FontSize="17" />
                         </Button>
-                        <Button x:Name="LogoPlayButton" Width="60" Height="60" CornerRadius="30" Padding="0"
-                                Margin="4,0"
+                        <Button x:Name="PlayPauseButton" Width="56" Height="56" CornerRadius="28" BorderThickness="4" Padding="0"
+                                Margin="2,0"
                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                 Command="{Binding PlayerVm.TogglePlayCommand}" ToolTipService.ToolTip="Play/Pause"
                                 Content="{Binding PlayerVm.IsPlaying, Converter={StaticResource PlayPauseConv}}"
-                                Foreground="#0B2231" FontSize="17" FontWeight="SemiBold">
+                                Foreground="#FFFFFF" FontSize="19" FontWeight="SemiBold">
                             <Button.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#9BDCFF" Offset="0" />
-                                    <GradientStop Color="#3FA9F5" Offset="1" />
-                                </LinearGradientBrush>
+                                <SolidColorBrush Color="#1B1E28" />
                             </Button.Background>
+                            <Button.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                                    <GradientStop Color="#39C2FF" Offset="0" />
+                                    <GradientStop Color="#0E8CFF" Offset="0.55" />
+                                    <GradientStop Color="#245BFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Button.BorderBrush>
                         </Button>
-                        <Button Background="Transparent" BorderThickness="0"
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7"
                                 Command="{Binding PlayerVm.NextCommand}" ToolTipService.ToolTip="Next">
-                            <FontIcon Glyph="&#xE893;" FontSize="15" />
+                            <FontIcon Glyph="&#xE893;" FontSize="17" />
                         </Button>
-                        <Button Background="Transparent" BorderThickness="0"
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7"
                                 Command="{Binding PlayerVm.CycleRepeatCommand}" ToolTipService.ToolTip="Repeat">
-                            <FontIcon Glyph="&#xE8EE;" FontSize="15" />
+                            <FontIcon Glyph="&#xE8EE;" FontSize="17" />
                         </Button>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <FontIcon Glyph="&#xE767;" FontSize="15" VerticalAlignment="Center" Opacity="0.8" />
-                        <Slider Minimum="0" Maximum="1" StepFrequency="0.05" Width="64"
-                                Value="{Binding PlayerVm.Volume, Mode=TwoWay}" VerticalAlignment="Center"
-                                ToolTipService.ToolTip="Volume" />
-                        <Button Background="Transparent" BorderThickness="0" Click="ToggleFullscreen_Click" ToolTipService.ToolTip="Fullscreen">
-                            <FontIcon Glyph="&#xE740;" FontSize="15" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <FontIcon Glyph="&#xE767;" FontSize="17" Foreground="#E8EAF0" VerticalAlignment="Center" />
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7" Click="ToggleFullscreen_Click" ToolTipService.ToolTip="Fullscreen">
+                            <FontIcon Glyph="&#xE740;" FontSize="17" />
                         </Button>
-                        <Button Background="Transparent" BorderThickness="0" Click="OpenPlayer_Click" ToolTipService.ToolTip="Open player">
-                            <FontIcon Glyph="&#xE8A7;" FontSize="15" />
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7" Click="OpenPlayer_Click" ToolTipService.ToolTip="Open player">
+                            <FontIcon Glyph="&#xE8A7;" FontSize="17" />
                         </Button>
-                        <Button Background="Transparent" BorderThickness="0" Click="OpenPlayer_Click" ToolTipService.ToolTip="More">
-                            <FontIcon Glyph="&#xE712;" FontSize="15" />
+                        <Button Background="Transparent" BorderThickness="0" Padding="6" Foreground="#F2F3F7" Click="OpenPlayer_Click" ToolTipService.ToolTip="More">
+                            <FontIcon Glyph="&#xE712;" FontSize="17" />
                         </Button>
                     </StackPanel>
                 </Grid>

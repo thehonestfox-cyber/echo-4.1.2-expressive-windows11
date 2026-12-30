@@ -24,36 +24,6 @@ public sealed partial class MainWindow : Window
             StartupDiagnostics.Trace("MainWindow DataContext set");
         }
         catch (Exception ex) { StartupDiagnostics.LogError("MainWindowDataContext", ex); }
-        // Center play/pause button: user's light-blue app logo as background
-        // (Assets/app-logo.jpg, copied next to the exe); the XAML gradient
-        // stays as fallback, and the play/pause glyph stays centered on top.
-        try
-        {
-            string? logoPath = null;
-            foreach (var candidate in new[]
-            {
-                Path.Combine(AppContext.BaseDirectory, "Assets", "app-logo.jpg"),
-                Path.Combine(AppContext.BaseDirectory, "app-logo.jpg"),
-            })
-            {
-                if (File.Exists(candidate)) { logoPath = candidate; break; }
-            }
-            if (logoPath is not null)
-            {
-                var uri = new UriBuilder { Scheme = Uri.UriSchemeFile, Path = logoPath }.Uri;
-                LogoPlayButton.Background = new Microsoft.UI.Xaml.Media.ImageBrush
-                {
-                    ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri),
-                    Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill,
-                };
-                StartupDiagnostics.Trace($"LogoPlayButton applied from {logoPath}");
-            }
-            else
-            {
-                StartupDiagnostics.Trace("LogoPlayButton: app-logo.jpg NOT found next to exe (gradient fallback kept)");
-            }
-        }
-        catch (Exception ex) { StartupDiagnostics.LogError("LogoPlayButton", ex); }
         ExtendsContentIntoTitleBar = true;
         // Only the dedicated 48px strip is the drag region — NOT the whole
         // NavigationView (that would make the whole window draggable).

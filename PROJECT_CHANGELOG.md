@@ -150,3 +150,7 @@
 ## 2026-12-29 — Titolo Home fisso (niente saluto orario) (K21)
 
 - Rimosso il controllo sull'ora del giorno dalla Home: `Greeting` sostituito da `Title => "Home"`, binding XAML aggiornato.
+## 2026-12-29 — Barra musicale identica al riferimento, cerchio centrale blu (K22)
+
+- Slider di ricerca arancione bordo-a-bordo con tempi sopra; layout cover/titolo, trasporti centrati e icone destre come nello screenshot.
+- Pulsante centrale: anello gradiente blu su interno scuro con play/pausa bianco (niente più logo come sfondo); slider volume rimosso, resta l'icona speaker.
