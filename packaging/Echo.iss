@@ -24,6 +24,18 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "eapkassoc"; Description: "Associa i file .eapk a ECHO FOR WINDOWS 11 (doppio click su un .eapk apre Echo)"; GroupDescription: "Estensioni Echo (.eapk):"
+
+[Registry]
+; K23: .eapk file association -> Echo (per-user, removable via the task above).
+; NOTE: .eapk packages contain Android DEX code and cannot be executed on
+; Windows; the app copies received packages into %LOCALAPPDATA%\Echo\extensions
+; and informs the user. Execution requires native (C#) ports.
+Root: HKCU; Subkey: "Software\Classes\.eapk"; ValueType: string; ValueName: ""; ValueData: "EchoEapkFile"; Flags: uninsdeletevalue; Tasks: eapkassoc
+Root: HKCU; Subkey: "Software\Classes\EchoEapkFile"; ValueType: string; ValueName: ""; ValueData: "Echo Extension Package (.eapk)"; Flags: uninsdeletekey; Tasks: eapkassoc
+Root: HKCU; Subkey: "Software\Classes\EchoEapkFile\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Flags: uninsdeletevalue; Tasks: eapkassoc
+Root: HKCU; Subkey: "Software\Classes\EchoEapkFile\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletevalue; Tasks: eapkassoc
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".eapk"; ValueData: ""; Flags: uninsdeletevalue; Tasks: eapkassoc
 
 [Files]
 Source: "{#SourcePath}..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

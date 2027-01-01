@@ -144,6 +144,69 @@ public partial class App : Application
 
         window.Activate();
         StartupDiagnostics.Trace("MainWindow activated");
+
+        // K23: launched via the installer's .eapk file association
+        // (shell passes the file as "%1"): copy it into the local
+        // extensions folder and tell the user. Android DEX code cannot
+        // run on Windows, so the package is stored, never executed.
+        var eapkPath = FindEapkArgument(args.Arguments);
+        if (eapkPath is not null)
+        {
+            StartupDiagnostics.Trace($"Eapk file association launch: {eapkPath}");
+            _ = HandleEapkFileAsync(window, eapkPath);
+        }
+    }
+
+    /// <summary>Finds an existing .eapk path in the launch arguments (shell
+    /// association passes it quoted as "%1"; quoted paths keep spaces).</summary>
+    private static string? FindEapkArgument(string? arguments)
+    {
+        if (string.IsNullOrWhiteSpace(arguments)) return null;
+        var candidates = new List<string>();
+        candidates.AddRange(arguments.Split('"', StringSplitOptions.RemoveEmptyEntries));
+        candidates.AddRange(arguments.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+        foreach (var raw in candidates)
+        {
+            var token = raw.Trim();
+            if (token.EndsWith(".eapk", StringComparison.OrdinalIgnoreCase) && File.Exists(token))
+                return token;
+        }
+        return null;
+    }
+
+    /// <summary>K23: copies a received .eapk into %LOCALAPPDATA%\Echo\extensions
+    /// and shows a dialog. The package is stored, never executed: running
+    /// extensions on Windows requires native (C#) ports.</summary>
+    private static async Task HandleEapkFileAsync(Window window, string eapkPath)
+    {
+        try
+        {
+            var fileName = Path.GetFileName(eapkPath);
+            var destDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Echo", "extensions");
+            Directory.CreateDirectory(destDir);
+            var dest = Path.Combine(destDir, fileName);
+            File.Copy(eapkPath, dest, overwrite: true);
+
+            string info;
+            try
+            {
+                using var zip = ZipFile.OpenRead(eapkPath);
+                info = $"Pacchetto ZIP valido: {zip.Entries.Count} file, {zip.Entries.Sum(e => e.Length) / 1024} KB.";
+            }
+            catch { info = "Il file non sembra un pacchetto .eapk valido (ZIP non leggibile)."; }
+
+            StartupDiagnostics.Trace($"Eapk copied to {dest} ({info})");
+            var dialog = new ContentDialog
+            {
+                Title = "File .eapk ricevuto",
+                Content = $"\"{fileName}\" è stato copiato in:\n{dest}\n\n{info}\n\nNota: i pacchetti .eapk contengono codice Android (DEX) e non possono essere eseguiti su Windows. Echo per Windows carica solo estensioni native (C#): questo file è conservato nella cartella estensioni, ma non verrà eseguito finché non ne esiste una versione nativa.",
+                PrimaryButtonText = "OK",
+                XamlRoot = (window.Content as FrameworkElement)?.XamlRoot,
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex) { StartupDiagnostics.LogError("HandleEapkFile", ex); }
     }
 
     public static T Get<T>() where T : notnull => Services.GetRequiredService<T>();

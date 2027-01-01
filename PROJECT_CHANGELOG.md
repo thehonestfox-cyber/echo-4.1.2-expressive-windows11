@@ -154,3 +154,8 @@
 
 - Slider di ricerca arancione bordo-a-bordo con tempi sopra; layout cover/titolo, trasporti centrati e icone destre come nello screenshot.
 - Pulsante centrale: anello gradiente blu su interno scuro con play/pausa bianco (niente più logo come sfondo); slider volume rimosso, resta l'icona speaker.
+
+## 2026-12-29 — Supporto .eapk nel setup: associazione file e ricezione (K23)
+
+- Il setup registra l'associazione `.eapk` → Echo (task di default nel wizard, rimovibile in disinstallazione).
+- Doppio click su un `.eapk`: Echo lo copia in `%LOCALAPPDATA%\Echo\extensions`, ne mostra le info e avvisa che il codice Android non è eseguibile su Windows (servono versioni native C#).
