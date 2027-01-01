@@ -3,8 +3,10 @@ using Echo.Core.Extensions;
 using Echo.Core.Models;
 using Echo.Core.Services;
 using Echo.Windows.Services;
+using System.IO.Compression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace Echo.Windows;
 
@@ -191,7 +193,7 @@ public partial class App : Application
             string info;
             try
             {
-                using var zip = ZipFile.OpenRead(eapkPath);
+                using var zip = new ZipArchive(File.OpenRead(eapkPath));
                 info = $"Pacchetto ZIP valido: {zip.Entries.Count} file, {zip.Entries.Sum(e => e.Length) / 1024} KB.";
             }
             catch { info = "Il file non sembra un pacchetto .eapk valido (ZIP non leggibile)."; }
